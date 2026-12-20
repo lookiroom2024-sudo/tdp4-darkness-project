@@ -322,9 +322,12 @@ class TDP4Renderer {
     const aimCos = p && p.alive ? Math.cos(pAim) : 0;
     const aimSin = p && p.alive ? Math.sin(pAim) : 0;
     const pZoomBoost = (p && p.alive && p.getWeapon && p.getWeapon().zoomBoost) ? p.getWeapon().zoomBoost : 1.0;
-    const wantLookX = aimCos * 170 * pZoomBoost;
-    const wantLookY = aimSin * 46 * pZoomBoost;
-    const lookLerp = 1 - Math.exp(-6.5 * frameDt);
+    const isTouchScouting = !!(game.touch && game.touch.canvasActive);
+    const baseLookX = aimCos * 170 * pZoomBoost;
+    const baseLookY = aimSin * 46 * pZoomBoost;
+    const wantLookX = isTouchScouting ? (game.touch.scoutX || baseLookX) : baseLookX;
+    const wantLookY = isTouchScouting ? (game.touch.scoutY || baseLookY) : baseLookY;
+    const lookLerp = 1 - Math.exp(-(isTouchScouting ? 7.5 : 5.5) * frameDt);
     this.lookX += (wantLookX - this.lookX) * lookLerp;
     this.lookY += (wantLookY - this.lookY) * lookLerp;
 

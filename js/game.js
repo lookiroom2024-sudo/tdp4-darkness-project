@@ -146,6 +146,9 @@ class TDP4Game {
     this.touch = {
       moveId: null, moveX: 0, moveY: 0,
       aimId: null, aimX: 0, aimY: 0, aimActive: false, firing: false,
+      canvasTouchId: null, canvasX: 0, canvasY: 0,
+      canvasStartX: 0, canvasStartY: 0, canvasActive: false,
+      scoutX: 0, scoutY: 0, lastTouchAimMs: 0,
       jumpPressed: false, crouchToggle: false
     };
 
@@ -551,6 +554,76 @@ class TDP4Game {
     });
     window.addEventListener('mouseup', () => { this.mouse.down = false; });
 
+    // Direct Touch-Screen Map Look & Aim on open canvas (multi-touch independent of joystick & buttons)
+    const updateCanvasTouch = (clientX, clientY, isStart) => {
+      const rc = this.canvas.getBoundingClientRect();
+      const sx = clientX - rc.left;
+      const sy = clientY - rc.top;
+      this.touch.canvasX = sx;
+      this.touch.canvasY = sy;
+      if (isStart) {
+        this.touch.canvasStartX = sx;
+        this.touch.canvasStartY = sy;
+      }
+      this.mouse.x = sx;
+      this.mouse.y = sy;
+      this.mouse.active = true;
+      this.touch.lastTouchAimMs = performance.now();
+
+      // Smooth map-scouting offset based on touched screen position + finger drag
+      const vw = Math.max(1, this.renderer.viewW || rc.width || window.innerWidth);
+      const vh = Math.max(1, this.renderer.viewH || rc.height || window.innerHeight);
+      const nx = Math.max(-1, Math.min(1, (sx - vw * 0.5) / (vw * 0.40)));
+      const ny = Math.max(-1, Math.min(1, (sy - vh * 0.5) / (vh * 0.40)));
+      const dragX = Math.max(-1, Math.min(1, (sx - this.touch.canvasStartX) / (vw * 0.35)));
+      const dragY = Math.max(-1, Math.min(1, (sy - this.touch.canvasStartY) / (vh * 0.35)));
+      this.touch.scoutX = Math.max(-340, Math.min(340, nx * 290 + dragX * 90));
+      this.touch.scoutY = Math.max(-110, Math.min(110, ny * 95 + dragY * 35));
+      this.updatePlayerAim();
+    };
+
+    this.canvas.addEventListener('touchstart', (e) => {
+      if (!this.running || e.target !== this.canvas) return;
+      e.preventDefault();
+      this.audio.unlock();
+      if (this.touch.canvasTouchId !== null) return;
+      const t = e.changedTouches && e.changedTouches[0];
+      if (!t) return;
+      this.touch.canvasTouchId = t.identifier;
+      this.touch.canvasActive = true;
+      updateCanvasTouch(t.clientX, t.clientY, true);
+    }, { passive: false });
+
+    this.canvas.addEventListener('touchmove', (e) => {
+      if (!this.running || this.touch.canvasTouchId === null) return;
+      for (let i = 0; i < e.changedTouches.length; i++) {
+        const t = e.changedTouches[i];
+        if (t.identifier === this.touch.canvasTouchId) {
+          e.preventDefault();
+          updateCanvasTouch(t.clientX, t.clientY, false);
+          break;
+        }
+      }
+    }, { passive: false });
+
+    const endCanvasTouch = (e) => {
+      if (this.touch.canvasTouchId === null) return;
+      for (let i = 0; i < e.changedTouches.length; i++) {
+        if (e.changedTouches[i].identifier === this.touch.canvasTouchId) {
+          this.touch.canvasTouchId = null;
+          this.touch.canvasActive = false;
+          this.touch.scoutX = 0;
+          this.touch.scoutY = 0;
+          // Keep fighter aimed in the touched direction, release cursor lock so camera eases back cleanly
+          this.mouse.active = false;
+          this.touch.lastTouchAimMs = performance.now();
+          break;
+        }
+      }
+    };
+    this.canvas.addEventListener('touchend', endCanvasTouch, { passive: true });
+    this.canvas.addEventListener('touchcancel', endCanvasTouch, { passive: true });
+
     // Multi-touch Left Move Joystick
     const moveZone = document.getElementById('moveZone');
     const moveBase = document.getElementById('moveBase');
@@ -582,10 +655,11 @@ class TDP4Game {
 
     moveZone.addEventListener('pointerdown', (e) => {
       e.preventDefault();
+      e.stopPropagation();
       this.audio.unlock();
       if (this.touch.moveId !== null) return;
       this.touch.moveId = e.pointerId;
-      moveZone.setPointerCapture(e.pointerId);
+      try { moveZone.setPointerCapture(e.pointerId); } catch (_) {}
       updateMoveStick(e.clientX, e.clientY);
     });
     moveZone.addEventListener('pointermove', (e) => {
@@ -626,6 +700,7 @@ class TDP4Game {
 
     aimZone.addEventListener('pointerdown', (e) => {
       e.preventDefault();
+      e.stopPropagation();
       this.audio.unlock();
       if (this.touch.aimId !== null) return;
       this.touch.aimId = e.pointerId;
@@ -635,7 +710,7 @@ class TDP4Game {
       this.touch.aimActive = false;
       this.mouse.active = false;
       aimBase.classList.add('firing');
-      aimZone.setPointerCapture(e.pointerId);
+      try { aimZone.setPointerCapture(e.pointerId); } catch (_) {}
     });
     aimZone.addEventListener('pointermove', (e) => {
       if (e.pointerId !== this.touch.aimId) return;
@@ -656,6 +731,7 @@ class TDP4Game {
     const btnJump = document.getElementById('btnJump');
     btnJump.addEventListener('pointerdown', (e) => {
       e.preventDefault();
+      e.stopPropagation();
       this.audio.unlock();
       this.jumpHeld = true;
       this.tryJump(this.player);
@@ -668,6 +744,7 @@ class TDP4Game {
     const btnGrenade = document.getElementById('btnGrenade');
     btnGrenade.addEventListener('pointerdown', (e) => {
       e.preventDefault();
+      e.stopPropagation();
       this.audio.unlock();
       this.throwHandGrenade(this.player);
     });
@@ -675,6 +752,7 @@ class TDP4Game {
     const btnReload = document.getElementById('btnReload');
     btnReload.addEventListener('pointerdown', (e) => {
       e.preventDefault();
+      e.stopPropagation();
       this.audio.unlock();
       this.startReload(this.player);
     });
@@ -725,6 +803,10 @@ class TDP4Game {
     if (kfEl) kfEl.innerHTML = '';
     this.tracers = [];
     this.jumpHeld = false;
+    this.touch.canvasTouchId = null;
+    this.touch.canvasActive = false;
+    this.touch.scoutX = 0;
+    this.touch.scoutY = 0;
     this.scoreRed = 0;
     this.scoreBlue = 0;
     this.matchTimeLeft = 300;
@@ -1456,6 +1538,8 @@ class TDP4Game {
           u.aimAngle = Math.atan2(this.touch.aimY, this.touch.aimX);
         } else if (this.mouse.active) {
           this.updatePlayerAim();
+        } else if (performance.now() - (this.touch.lastTouchAimMs || 0) < 2500) {
+          // Preserve direct touch-aimed direction briefly after finger lift so Fire shoots straight there
         } else if (Math.abs(this.touch.moveX) > 0.15) {
           // Left joystick auto-facing & aiming when right stick is not held
           const dir = this.touch.moveX > 0 ? 1 : -1;
@@ -1814,12 +1898,20 @@ class TDP4Game {
     u.aiGrenadeCd = Math.max(0, (u.aiGrenadeCd || 0) - dtMs);
     u.aiStrafeTimer = Math.max(0, (u.aiStrafeTimer || 0) - dtMs);
     u.aiWaypointTimer = Math.max(0, (u.aiWaypointTimer || 0) - dtMs);
+    u.aiTacticMs = (u.aiTacticMs || 0) - dtMs;
 
-    // Find closest visible enemy (and closest overall enemy for hunting/grenades)
+    if (!u.aiStyle) {
+      const styles = ['push', 'defend', 'peek', 'flank'];
+      const idx = Math.max(0, this.units.indexOf(u));
+      u.aiStyle = styles[idx % styles.length];
+    }
+
+    // Find closest visible enemy + closest overall enemy + cluster count for smart grenades
     let targetEnemy = null;
-    let bestEnemyDist = 620;
+    let bestEnemyDist = 600;
     let nearestEnemy = null;
     let nearestDist = 9999;
+    let enemyClusterNearTarget = 0;
     for (const other of this.units) {
       if (!other.alive || !this.isEnemy(u, other)) continue;
       const d = Math.hypot(other.x - u.x, other.y - u.y);
@@ -1829,16 +1921,22 @@ class TDP4Game {
         targetEnemy = other;
       }
     }
+    if (targetEnemy) {
+      for (const other of this.units) {
+        if (!other.alive || !this.isEnemy(u, other) || other === targetEnemy) continue;
+        if (Math.hypot(other.x - targetEnemy.x, other.y - targetEnemy.y) < 130) enemyClusterNearTarget++;
+      }
+    }
 
-    // Persistent tactical goal selection (commit to full-map objectives — NEVER pace in a tiny loop!)
-    const reachedGoal = Math.abs(u.aiGoalX - u.x) < 75;
+    // 1. Tactical Teamplay & Goal Selection (evaluated every 0.35-0.55 s — cheap CPU)
+    const reachedGoal = Math.abs((u.aiGoalX || u.x) - u.x) < 70;
     if (u.aiThinkTimer <= 0 || reachedGoal) {
-      u.aiThinkTimer = 650 + Math.random() * 450;
+      u.aiThinkTimer = 380 + Math.random() * 170;
 
-      // 1. Urgent medkit pickup when HP < 58 (unless carrying enemy flag!)
+      // Priority A: Smart retreat & medkit pickup when HP < 48% (unless carrying flag)
       let pickedMedkit = false;
-      if (u.hp < 58 && !u.carryingFlag) {
-        let bestMed = null, bestMedD = 520;
+      if (u.hp < u.maxHp * 0.48 && !u.carryingFlag) {
+        let bestMed = null, bestMedD = 760;
         for (const it of this.items) {
           if (!it.active || it.kind !== 'medkit') continue;
           const d = Math.hypot(it.x - u.x, it.y - u.y);
@@ -1857,49 +1955,73 @@ class TDP4Game {
           const ownFlag = this.flags.find(f => f.team === u.team);
           const friendlyCarrier = this.units.find(x => x.alive && x.team === u.team && x.carryingFlag);
 
+          // Determine if this bot is among the 2 nearest allies to our stolen flag
+          let isInterceptor = false;
+          if (ownFlag.state !== 'home') {
+            const mates = this.units.filter(x => x.alive && !x.isPlayer && x.team === u.team && !x.carryingFlag);
+            mates.sort((a, b) => Math.hypot(a.x - ownFlag.x, a.y - ownFlag.y) - Math.hypot(b.x - ownFlag.x, b.y - ownFlag.y));
+            const rank = mates.indexOf(u);
+            isInterceptor = rank >= 0 && rank < 2;
+          }
+
+          // Determine if this bot is nearest ally to escort our flag carrier
+          let isEscort = false;
+          if (friendlyCarrier && friendlyCarrier !== u) {
+            const mates = this.units.filter(x => x.alive && !x.isPlayer && x.team === u.team && x !== friendlyCarrier);
+            mates.sort((a, b) => Math.hypot(a.x - friendlyCarrier.x, a.y - friendlyCarrier.y) - Math.hypot(b.x - friendlyCarrier.x, b.y - friendlyCarrier.y));
+            isEscort = mates[0] === u;
+          }
+
           if (u.carryingFlag) {
-            // Sprint straight to own base to capture!
             u.aiGoalX = ownFlag.homeX;
             u.aiGoalY = ownFlag.homeY;
-          } else if (ownFlag.state !== 'home' && (u.aiRole === 'escort' || Math.hypot(ownFlag.x - u.x, ownFlag.y - u.y) < 550)) {
-            // Hunt enemy flag carrier or recover dropped own flag
+          } else if (isInterceptor) {
+            // Nearest 1-2 defenders intercept enemy flag carrier or recover dropped flag
             u.aiGoalX = ownFlag.x;
             u.aiGoalY = ownFlag.y;
-          } else if (u.aiRole === 'escort' && friendlyCarrier && friendlyCarrier !== u) {
-            // Escort friendly flag carrier back home
-            u.aiGoalX = friendlyCarrier.x + (ownFlag.homeX > friendlyCarrier.x ? 90 : -90);
+          } else if (isEscort) {
+            // Nearest ally escorts friendly flag carrier back to base
+            u.aiGoalX = friendlyCarrier.x + (ownFlag.homeX > friendlyCarrier.x ? 80 : -80);
             u.aiGoalY = friendlyCarrier.y;
-          } else if (u.aiRole === 'escort' && nearestEnemy && nearestDist < 900) {
-            // Midfield hunter/escort pushing enemies
-            u.aiGoalX = nearestEnemy.x;
-            u.aiGoalY = nearestEnemy.y;
+          } else if (u.aiStyle === 'defend') {
+            // Guard own flag zone with active patrol around base
+            const patrolOff = (Math.floor(performance.now() / 3200 + (u.id.charCodeAt(4) || 0)) % 2 === 0) ? 160 : -110;
+            u.aiGoalX = Math.max(220, Math.min(this.map.width - 220, ownFlag.homeX + (u.team === 1 ? patrolOff : -patrolOff)));
+            u.aiGoalY = ownFlag.homeY;
+          } else if (u.aiStyle === 'peek') {
+            // Hold mid cover / push opportunistically
+            const midSectors = [1320, 1780, 2060, 2420];
+            if (!u.aiGoalX || reachedGoal || u.aiWaypointTimer <= 0) {
+              u.aiGoalX = midSectors[Math.floor(Math.random() * midSectors.length)];
+              u.aiGoalY = this.map.height * 0.55;
+              u.aiWaypointTimer = 4200 + Math.random() * 2000;
+            }
           } else {
-            // Aggressive push all the way across the map for the enemy flag!
+            // Flankers & pushers advance aggressively for the enemy flag
             u.aiGoalX = enemyFlag.x;
             u.aiGoalY = enemyFlag.y;
           }
         } else {
-          // TDM / DM / Gauntlet: traverse full-map sector waypoints & aggressively hunt enemies
+          // TDM / DM / Gauntlet: traverse full-map sectors & hunt enemies
           const sectors = [380, 920, 1520, 2120, 2760, 3300];
-          if (nearestEnemy && nearestDist < 750 && u.aiWaypointTimer <= 0) {
+          if (nearestEnemy && nearestDist < 720 && u.aiWaypointTimer <= 0) {
             u.aiGoalX = nearestEnemy.x;
             u.aiGoalY = nearestEnemy.y;
           } else if (reachedGoal || u.aiWaypointTimer <= 0 || !u.aiGoalX) {
-            // Pick a distant sector (>= 600px away) and commit to traversing the map!
             const farSectors = sectors.filter(sx => Math.abs(sx - u.x) > 550);
             const pick = farSectors.length ? farSectors[Math.floor(Math.random() * farSectors.length)] : sectors[Math.floor(Math.random() * sectors.length)];
             u.aiGoalX = pick;
             u.aiGoalY = this.map.height * 0.55;
-            u.aiWaypointTimer = 5500 + Math.random() * 2500;
+            u.aiWaypointTimer = 4800 + Math.random() * 2200;
           }
         }
       }
     }
 
-    const dxGoal = u.aiGoalX - u.x;
-    let moveDir = Math.abs(dxGoal) > 20 ? Math.sign(dxGoal) : 0;
+    const dxGoal = (u.aiGoalX || u.x) - u.x;
+    let moveDir = Math.abs(dxGoal) > 22 ? Math.sign(dxGoal) : 0;
 
-    // Active detour around dead-end walls (e.g., Sector B catwalk left wall)
+    // Active detour override (when backing up for a jump run-up or leaving a dead-end wall)
     if (u.aiDetourTimer > 0 && u.aiDetourDir) {
       moveDir = u.aiDetourDir;
     }
@@ -1908,156 +2030,222 @@ class TDP4Game {
     let crawl = u.aiCrawlTimer > 0;
     let crouch = false;
 
-    // 1. Low-clearance crawl-under detection (e.g., Corridor central hanging partition!)
-    if (moveDir !== 0 && u.onGround && this.phys.canCrawlUnder(u.x, feetY, u.halfW, moveDir)) {
-      crawl = true;
-      u.aiCrawlTimer = Math.max(u.aiCrawlTimer, 850);
-      u.aiStuckTimer = 0;
+    // 2. Per-Map Navigation Waypoints, Jump Zones & Crawl Zones (eliminates stuck spots on Corridor 1 & 2!)
+    const mapId = this.cfg.map;
+    if (mapId === 'corridor' && moveDir !== 0 && u.onGround) {
+      // Corridor 1: Central hanging wall crawl zone (x=1393..1420, bottom y=345)
+      if (feetY > 350 && u.x > 1340 && u.x < 1450) {
+        crawl = true;
+        u.aiCrawlTimer = Math.max(u.aiCrawlTimer, 800);
+      }
+      // Corridor 1: Jump up onto Red flag 2nd tier (x=643, y=298) when approaching from left
+      if (!crawl && moveDir > 0 && u.x > 540 && u.x < 636 && feetY > 312 && u.aiJumpCd <= 0 && u.jumpCd <= 0) {
+        this.tryJump(u);
+        u.aiJumpCd = 620;
+      }
+      // Corridor 1: Jump over crates at x=816..876 (Red platform) & x=2289..2392 (mid)
+      if (!crawl && u.aiJumpCd <= 0 && u.jumpCd <= 0) {
+        if ((moveDir > 0 && u.x > 785 && u.x < 822 && feetY > 280) ||
+            (moveDir < 0 && u.x > 874 && u.x < 912 && feetY > 280) ||
+            (moveDir > 0 && u.x > 2255 && u.x < 2294 && feetY > 350) ||
+            (moveDir < 0 && u.x > 2388 && u.x < 2428 && feetY > 350)) {
+          this.tryJump(u);
+          u.aiJumpCd = 620;
+        }
+      }
+    } else if (mapId === 'corridor2' && moveDir !== 0 && u.onGround) {
+      // Corridor 2: Upper-left vent/step at x=623 (y=371.6 above y=415)
+      if (!crawl && moveDir > 0 && u.x > 572 && u.x < 626 && feetY > 385 && feetY < 435 && u.aiJumpCd <= 0 && u.jumpCd <= 0) {
+        this.tryJump(u);
+        u.aiJumpCd = 620;
+      }
+      // Corridor 2: Upper-right vent/step at x=3092 (y=370.9 above y=414.5)
+      if (!crawl && moveDir < 0 && u.x > 3090 && u.x < 3145 && feetY > 385 && feetY < 435 && u.aiJumpCd <= 0 && u.jumpCd <= 0) {
+        this.tryJump(u);
+        u.aiJumpCd = 620;
+      }
+      // Corridor 2: Central pillar on lower deck (x=1810..1905, top y=473.7 above y=569 — full 114px jump clears it!)
+      if (!crawl && feetY > 540 && u.aiJumpCd <= 0 && u.jumpCd <= 0) {
+        if ((moveDir > 0 && u.x > 1762 && u.x < 1810) || (moveDir < 0 && u.x > 1905 && u.x < 1952)) {
+          this.tryJump(u);
+          u.aiJumpCd = 680;
+        }
+      }
+      // Corridor 2: Lower-floor crates at x=725..816, x=968..1153, x=2565..2750, x=2898..2990
+      if (!crawl && feetY > 575 && u.aiJumpCd <= 0 && u.jumpCd <= 0) {
+        if ((moveDir > 0 && ((u.x > 692 && u.x < 728) || (u.x > 935 && u.x < 972) || (u.x > 2530 && u.x < 2568) || (u.x > 2862 && u.x < 2900))) ||
+            (moveDir < 0 && ((u.x > 814 && u.x < 850) || (u.x > 1150 && u.x < 1188) || (u.x > 2748 && u.x < 2786) || (u.x > 2988 && u.x < 3025)))) {
+          this.tryJump(u);
+          u.aiJumpCd = 620;
+        }
+      }
     }
 
-    // 2. Step / Crate / Platform Jump-Up Navigation (fast 680ms climb cooldown, strictly grounded & headroom-checked!)
+    // Generic low-clearance crawl-under & jumpable-step detection
+    if (moveDir !== 0 && u.onGround && this.phys.canCrawlUnder(u.x, feetY, u.halfW, moveDir)) {
+      crawl = true;
+      u.aiCrawlTimer = Math.max(u.aiCrawlTimer, 800);
+    }
     if (!crawl && moveDir !== 0 && u.onGround && u.aiJumpCd <= 0 && u.jumpCd <= 0) {
       if (this.phys.hasJumpableStep(u.x, feetY, u.halfW, moveDir)) {
         this.tryJump(u);
-        u.aiJumpCd = 680;
+        u.aiJumpCd = 620;
       }
     }
 
-    // 3. Smart Stuck Handling: crawl if gap exists, jump if step exists, otherwise detour cleanly
-    const minProgress = crawl ? 0.22 : 0.65;
-    if (moveDir !== 0 && Math.abs(u.x - u.aiLastX) < minProgress) {
-      u.aiStuckTimer += dtMs;
-      if (u.aiStuckTimer > 220) {
-        if (this.phys.canCrawlUnder(u.x, feetY, u.halfW, moveDir)) {
-          crawl = true;
-          u.aiCrawlTimer = 1000;
-        } else if (u.onGround && u.aiJumpCd <= 0 && u.jumpCd <= 0 && this.phys.hasJumpableStep(u.x, feetY, u.halfW, moveDir)) {
-          this.tryJump(u);
-          u.aiJumpCd = 680;
-        } else if (u.aiStuckTimer > 420) {
-          // Impassable dead-end wall: reverse direction to walk off open side!
-          u.aiDetourDir = -moveDir;
-          u.aiDetourTimer = 1350;
-          moveDir = u.aiDetourDir;
-        }
-        u.aiStuckTimer = 0;
-      }
-    } else {
-      u.aiStuckTimer = 0;
-    }
-    u.aiLastX = u.x;
-
-    // 4. Active Combat Aiming, Strafing, Tactical Crouching & Wall-Bounce Grenades
-    let fire = false;
-    if (targetEnemy) {
-      const sh = this.renderer.getShoulderLocal(u);
-      const aimX = targetEnemy.x - (u.x + sh.x);
-      const aimY = (targetEnemy.y - 8) - (u.y + sh.y);
-      // Human-like aim: persistent error that re-rolls a few times per second (+/-6..11 deg per bot)
-      if (u.aiAimErr === undefined) u.aiAimErr = (6 + Math.random() * 5) * Math.PI / 180;
-      u.aiAimJitterT = (u.aiAimJitterT || 0) - dtMs;
-      if (u.aiAimJitterT <= 0) {
-        u.aiAimJitterT = 180 + Math.random() * 220;
-        u.aiAimJitter = (Math.random() * 2 - 1) * u.aiAimErr;
-        u.aiAimJitterY = (Math.random() * 2 - 1) * 0.5 * u.aiAimErr;
-      }
-      const desired = Math.atan2(aimY, aimX) + (u.aiAimJitter || 0);
-      u.aimAngle = desired;
-      // Reaction pause when spotting a new enemy (0.25-0.55 s)
-      if (u.aiLastTargetId !== targetEnemy.id) {
-        u.aiLastTargetId = targetEnemy.id;
-        u.aiReactMs = 250 + Math.random() * 300;
-      }
-      u.aiReactMs = Math.max(0, (u.aiReactMs || 0) - dtMs);
-      // Short controlled bursts with brief pauses between bursts
-      u.aiBurstMs = (u.aiBurstMs === undefined ? 350 + Math.random() * 300 : u.aiBurstMs) - dtMs;
-      if (u.aiBurstMs <= 0) {
-        u.aiBurstPause = !u.aiBurstPause;
-        u.aiBurstMs = u.aiBurstPause ? 220 + Math.random() * 330 : 320 + Math.random() * 380;
-      }
-      fire = u.aiReactMs <= 0 && !u.aiBurstPause;
-
-      // Throw tactical grenade at enemies in medium range (bounces off walls!)
-      if (u.grenades > 0 && u.aiGrenadeCd <= 0 && bestEnemyDist > 140 && bestEnemyDist < 390 && !crawl) {
-        const savedAim = u.aimAngle;
-        u.aimAngle = Math.atan2(aimY - 36, aimX);
-        this.throwHandGrenade(u);
-        u.aimAngle = savedAim;
-        u.aiGrenadeCd = 4000 + Math.random() * 2500;
-      }
-
-      // Tactical crouch during medium/long-range firefights when not crawling or carrying flag
-      if (!crawl && !u.carryingFlag && u.onGround && bestEnemyDist > 190 && bestEnemyDist < 480) {
-        if (u.aiCrouchTimer <= 0 && Math.random() < 0.05) u.aiCrouchTimer = 650 + Math.random() * 550;
-        if (u.aiCrouchTimer > 0) crouch = true;
-      }
-
-      // Dynamic strafe/advance when engaged (only override movement if not carrying flag & not crawling)
-      if (!u.carryingFlag && !crawl && this.mode !== 'ctf') {
-        if (u.aiStrafeTimer <= 0) {
-          u.aiStrafeDir = Math.random() < 0.5 ? -1 : 1;
-          u.aiStrafeTimer = 900 + Math.random() * 700;
-        }
-        if (bestEnemyDist < 110) moveDir = -Math.sign(aimX);
-        else if (bestEnemyDist < 260) moveDir = u.aiStrafeDir;
-      } else if (!u.carryingFlag && !crawl && bestEnemyDist < 100) {
-        moveDir = -Math.sign(aimX);
-      }
-    } else {
-      // Throw bouncing grenade toward nearby occluded enemy behind cover!
-      if (nearestEnemy && u.grenades > 0 && u.aiGrenadeCd <= 0 && nearestDist > 120 && nearestDist < 320 && !crawl) {
-        const gx = nearestEnemy.x - u.x;
-        const gy = nearestEnemy.y - u.y - 45;
-        u.aimAngle = Math.atan2(gy, gx);
-        this.throwHandGrenade(u);
-        u.aiGrenadeCd = 5000 + Math.random() * 3000;
-      }
-      u.aimAngle = moveDir >= 0 ? 0 : Math.PI;
-      u.aiLastTargetId = null;
-    }
-
-    // Tactical decision state (re-evaluated every 0.35-0.6 s, cheap)
-    u.aiTacticMs = (u.aiTacticMs || 0) - dtMs;
-    if (!u.aiStyle) u.aiStyle = ['push', 'defend', 'peek', 'flank'][Math.floor(Math.random() * 4)];
+    // 3. Tactical Decision State (evaluated every 0.35-0.55 s — human-like cover, peek, retreat)
     if (u.aiTacticMs <= 0) {
-      u.aiTacticMs = 350 + Math.random() * 250;
+      u.aiTacticMs = 350 + Math.random() * 200;
       u.aiTactic = 'advance';
-      if (u.hp < u.maxHp * 0.45 && !u.carryingFlag) {
-        // Retreat / heal: head for nearest medkit, else back off away from the enemy
-        let med = null, md = 700;
+      if (u.hp < u.maxHp * 0.48 && !u.carryingFlag) {
+        u.aiTactic = 'retreat';
+        let med = null, md = 760;
         for (const it of this.items) {
           if (!it.active || it.kind !== 'medkit') continue;
           const d = Math.hypot(it.x - u.x, it.y - u.y);
           if (d < md) { md = d; med = it; }
         }
-        u.aiTactic = 'retreat';
         if (med) u.aiRetreatDir = Math.sign(med.x - u.x) || 1;
         else if (nearestEnemy) u.aiRetreatDir = -Math.sign(nearestEnemy.x - u.x) || 1;
         else u.aiRetreatDir = u.team === 1 ? -1 : 1;
       } else if (targetEnemy && !u.carryingFlag && !crawl) {
         const r = Math.random();
-        if (u.aiStyle === 'peek') u.aiTactic = r < 0.6 ? 'peek' : 'advance';
-        else if (u.aiStyle === 'defend') u.aiTactic = r < 0.5 ? 'hold' : (r < 0.75 ? 'peek' : 'advance');
-        else if (u.aiStyle === 'flank') u.aiTactic = r < 0.35 ? 'flank' : 'advance';
-        else u.aiTactic = r < 0.25 ? 'peek' : 'advance';
-      } else if (this.mode === 'ctf' && u.aiStyle === 'defend' && !u.carryingFlag && this.flags.length === 2) {
-        const own = this.flags.find(f => f.team === u.team);
-        if (own && Math.abs(own.homeX - u.x) > 260 && Math.random() < 0.5) {
-          u.aiGoalX = own.homeX + (u.team === 1 ? 120 : -120);
+        if (bestEnemyDist >= 180 && bestEnemyDist <= 520) {
+          if (u.aiStyle === 'peek') u.aiTactic = r < 0.65 ? 'peek' : 'advance';
+          else if (u.aiStyle === 'defend') u.aiTactic = r < 0.45 ? 'peek' : (r < 0.70 ? 'hold' : 'advance');
+          else if (u.aiStyle === 'flank') u.aiTactic = r < 0.40 ? 'flank' : (r < 0.65 ? 'peek' : 'advance');
+          else u.aiTactic = r < 0.35 ? 'peek' : 'advance';
+        } else if (bestEnemyDist < 120) {
+          u.aiTactic = 'strafe';
         }
       }
     }
-    if (!crawl && u.aiTactic === 'retreat') {
-      moveDir = u.aiRetreatDir || 0;
-      if (u.onGround && Math.random() < 0.5) crouch = true;
-    } else if (!crawl && !u.carryingFlag && targetEnemy && (u.aiTactic === 'peek' || u.aiTactic === 'hold')) {
-      // Hold position / crouch-peek instead of charging into bullets
-      if (u.aiTactic === 'hold') moveDir = 0;
-      else moveDir = (Math.floor(performance.now() / 450) % 2 === 0) ? 0 : -Math.sign(targetEnemy.x - u.x);
-      if (u.onGround) crouch = true;
-    } else if (!crawl && targetEnemy && u.aiTactic === 'flank' && bestEnemyDist < 420) {
-      // Flank: keep moving, prefer closing in from current side with occasional crouch
-      if (u.onGround && Math.random() < 0.3) crouch = true;
+
+    // Apply tactical movement/crouch modifiers (unless detouring out of a stuck spot)
+    if (u.aiDetourTimer <= 0 && !crawl) {
+      if (u.aiTactic === 'retreat') {
+        moveDir = u.aiRetreatDir || moveDir;
+        if (targetEnemy && u.onGround && bestEnemyDist > 160) {
+          if (u.aiCrouchTimer <= 0) u.aiCrouchTimer = 500 + Math.random() * 400;
+          crouch = true;
+        }
+      } else if (!u.carryingFlag && targetEnemy && (u.aiTactic === 'peek' || u.aiTactic === 'hold')) {
+        // Crouch-peek / strafe-peek behind cover for 0.6-1.2 s instead of standing still in the open!
+        if (u.aiCrouchTimer <= 0) u.aiCrouchTimer = 600 + Math.random() * 600;
+        if (u.onGround && u.aiCrouchTimer > 0) crouch = true;
+        const phase = Math.floor(performance.now() / 550) % 3;
+        if (u.aiTactic === 'hold') moveDir = phase === 0 ? -Math.sign(targetEnemy.x - u.x) : 0;
+        else moveDir = phase === 0 ? Math.sign(targetEnemy.x - u.x) : (phase === 1 ? 0 : -Math.sign(targetEnemy.x - u.x));
+      } else if (!u.carryingFlag && targetEnemy && u.aiTactic === 'strafe') {
+        if (u.aiStrafeTimer <= 0) {
+          u.aiStrafeDir = Math.random() < 0.5 ? -1 : 1;
+          u.aiStrafeTimer = 650 + Math.random() * 550;
+        }
+        moveDir = bestEnemyDist < 95 ? -Math.sign(targetEnemy.x - u.x) : u.aiStrafeDir;
+      } else if (!u.carryingFlag && targetEnemy && u.aiTactic === 'flank' && bestEnemyDist < 420) {
+        if (u.onGround && u.aiCrouchTimer <= 0 && Math.random() < 0.08) u.aiCrouchTimer = 600 + Math.random() * 500;
+        if (u.onGround && u.aiCrouchTimer > 0) crouch = true;
+      }
+    }
+
+    // 4. Universal Anti-Stuck Detector (0.9 s window, NEVER resets prematurely — 0 stuck bots!)
+    if (u.aiCheckX === undefined) { u.aiCheckX = u.x; u.aiCheckTimer = 0; u.aiStuckCount = 0; }
+    const intentionallyStill = (u.aiTactic === 'hold' && !!targetEnemy && moveDir === 0);
+    if (moveDir !== 0 && !intentionallyStill) {
+      u.aiCheckTimer += dtMs;
+      if (u.aiCheckTimer >= 900) {
+        if (Math.abs(u.x - u.aiCheckX) < 10) {
+          u.aiStuckCount = (u.aiStuckCount || 0) + 1;
+          if (this.phys.canCrawlUnder(u.x, feetY, u.halfW, moveDir)) {
+            crawl = true;
+            u.aiCrawlTimer = 1100;
+          } else if (u.onGround && u.aiStuckCount % 2 === 1 && this.phys.hasHeadroom(u.x, feetY, 30, u.halfW)) {
+            // Try a clean jump over obstacle
+            this.tryJump(u);
+            u.aiJumpCd = 550;
+          } else {
+            // Reverse briefly for a jump run-up or walk off the open side of a platform!
+            u.aiDetourDir = -moveDir;
+            u.aiDetourTimer = 1000 + Math.random() * 400;
+            moveDir = u.aiDetourDir;
+            // Also nudge goal if repeating stuck
+            if (u.aiStuckCount >= 3) {
+              u.aiGoalX = Math.max(220, Math.min(this.map.width - 220, u.x + u.aiDetourDir * 420));
+              u.aiStuckCount = 0;
+            }
+          }
+        } else {
+          u.aiStuckCount = 0;
+        }
+        u.aiCheckX = u.x;
+        u.aiCheckTimer = 0;
+      }
+    } else {
+      u.aiCheckX = u.x;
+      u.aiCheckTimer = 0;
+    }
+    u.aiLastX = u.x;
+
+    // 5. Fair, Beatable Combat Aiming (human reaction 0.35-0.65 s, +/-7..12 deg spread, short 2-4 shot bursts!)
+    let fire = false;
+    if (targetEnemy) {
+      const sh = this.renderer.getShoulderLocal(u);
+      const aimX = targetEnemy.x - (u.x + sh.x);
+      const aimY = (targetEnemy.y - 6) - (u.y + sh.y);
+
+      if (u.aiAimErr === undefined) u.aiAimErr = (7 + Math.random() * 5) * Math.PI / 180; // +/-7..12 deg
+      u.aiAimJitterT = (u.aiAimJitterT || 0) - dtMs;
+      if (u.aiAimJitterT <= 0) {
+        u.aiAimJitterT = 220 + Math.random() * 240;
+        u.aiAimJitter = (Math.random() * 2 - 1) * u.aiAimErr;
+      }
+      u.aimAngle = Math.atan2(aimY, aimX) + (u.aiAimJitter || 0);
+
+      // Fair human reaction pause when spotting a new target (0.35-0.65 s)
+      if (u.aiLastTargetId !== targetEnemy.id) {
+        u.aiLastTargetId = targetEnemy.id;
+        u.aiReactMs = 350 + Math.random() * 300;
+        u.aiBurstPause = false;
+        u.aiBurstShotsLeft = 2 + Math.floor(Math.random() * 3); // 2-4 shots
+        u.aiBurstMs = 320 + Math.random() * 200;
+      }
+      u.aiReactMs = Math.max(0, (u.aiReactMs || 0) - dtMs);
+
+      // Short controlled bursts (2-4 shots) followed by 0.45-0.85 s pause — NOT aimbot terminators!
+      u.aiBurstMs = (u.aiBurstMs === undefined ? 350 : u.aiBurstMs) - dtMs;
+      if (u.aiBurstMs <= 0) {
+        u.aiBurstPause = !u.aiBurstPause;
+        if (u.aiBurstPause) {
+          u.aiBurstMs = 450 + Math.random() * 400; // 0.45-0.85 s pause between bursts
+        } else {
+          const w = u.getWeapon();
+          const shots = 2 + Math.floor(Math.random() * 3); // 2-4 shots
+          u.aiBurstMs = Math.min(620, Math.max(240, shots * (w.fireRateMs || 130)));
+        }
+      }
+      fire = u.aiReactMs <= 0 && !u.aiBurstPause;
+
+      // Smart tactical grenade toward enemy cluster or medium-range target (fair cooldown, no spam)
+      if (u.grenades > 0 && u.aiGrenadeCd <= 0 && bestEnemyDist > 160 && bestEnemyDist < 400 && !crawl) {
+        if (enemyClusterNearTarget > 0 || Math.random() < 0.04) {
+          const savedAim = u.aimAngle;
+          u.aimAngle = Math.atan2(aimY - 40, aimX);
+          this.throwHandGrenade(u);
+          u.aimAngle = savedAim;
+          u.aiGrenadeCd = 5500 + Math.random() * 3000;
+        }
+      }
+    } else {
+      // Occasionally bounce a grenade toward a nearby enemy behind cover
+      if (nearestEnemy && u.grenades > 0 && u.aiGrenadeCd <= 0 && nearestDist > 140 && nearestDist < 340 && !crawl && Math.random() < 0.03) {
+        const gx = nearestEnemy.x - u.x;
+        const gy = nearestEnemy.y - u.y - 48;
+        u.aimAngle = Math.atan2(gy, gx);
+        this.throwHandGrenade(u);
+        u.aiGrenadeCd = 6000 + Math.random() * 3000;
+      }
+      u.aimAngle = moveDir >= 0 ? 0 : Math.PI;
+      u.aiLastTargetId = null;
     }
 
     return { moveDir, fire, crawl, crouch };
