@@ -6,17 +6,17 @@ const TDP4_PHYS = {
   PPM: 30,
   DT: 1 / 30,
   GRAVITY: 10 * 30,           // 300 px/s^2 (projectiles / flags: original TDP4)
-  // v2.2 character movement (tight, weighty; original ratios preserved: jump peak ~115px = original 3.83 m,
+  // v2.2.1 character movement (authentic original TDP4 tempo: walk 105 px/s base) (tight, weighty; original ratios preserved: jump peak ~115px = original 3.83 m,
   // crawl = 60% of walk, crouch-walk = 75% of walk). Original TDP4 g=300 gave a 1.75 s moon airtime.
-  WALK_SPEED: 250,            // px/s
-  CROUCH_SPEED: 188,          // px/s
-  CRAWL_SPEED: 150,           // px/s (fast usable crawl under Corridor hanging wall)
-  PLAYER_GRAVITY: 1650,       // px/s^2 rising
-  FALL_MULT: 1.45,            // faster, crisp descent
-  JUMP_VY: -640,              // px/s -> peak ~114 px
-  JUMP_CUT: 0.45,             // variable jump: early release cuts upward velocity
-  GROUND_ACCEL_TIME: 0.10,    // s to reach max speed
-  GROUND_DECEL_TIME: 0.08,    // s to stop
+  WALK_SPEED: 115,            // px/s
+  CROUCH_SPEED: 75,          // px/s
+  CRAWL_SPEED: 60,           // px/s (fast usable crawl under Corridor hanging wall)
+  PLAYER_GRAVITY: 780,       // px/s^2 rising
+  FALL_MULT: 1.22,            // faster, crisp descent
+  JUMP_VY: -436,              // px/s -> peak ~114 px
+  JUMP_CUT: 0.56,             // variable jump: early release cuts upward velocity
+  GROUND_ACCEL_TIME: 0.11,    // s to reach max speed
+  GROUND_DECEL_TIME: 0.09,    // s to stop
   AIR_ACCEL_TIME: 0.22,
   AIR_DRAG: 0.88,             // per step when no horizontal input in air
   STEP_UP_HEIGHT: 38,         // auto step-up over low steps / ramp lips (px)

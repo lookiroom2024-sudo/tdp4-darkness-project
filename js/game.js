@@ -345,7 +345,8 @@ class TDP4Game {
       this.shopPausedMatch = false;
       this.running = true;
       this.lastTime = performance.now();
-      requestAnimationFrame((t) => this.loop(t));
+      this.loopId = (this.loopId || 0) + 1;
+    requestAnimationFrame((t) => this.loop(t, this.loopId));
     }
   }
 
@@ -848,7 +849,8 @@ class TDP4Game {
     this.running = true;
     this.lastTime = performance.now();
     this.acc = 0;
-    requestAnimationFrame((t) => this.loop(t));
+    this.loopId = (this.loopId || 0) + 1;
+    requestAnimationFrame((t) => this.loop(t, this.loopId));
   }
 
   spawnUnit(u) {
@@ -1033,8 +1035,8 @@ class TDP4Game {
     u.grenades--;
     if (u.isPlayer) this.updatePlayerAim();
     const ang = u.aimAngle;
-    const speed = 500; // px/s along aim (snappy throw that flies where you aim)
-    const upBoost = -110; // slight upward arc
+    const speed = 400; // px/s along aim (snappy throw that flies where you aim)
+    const upBoost = -90; // slight upward arc
     // Launch from chest/hand
     const origX = u.x, origY = u.y - (u.crawling ? 2 : 13);
     const hx = origX + Math.cos(ang) * 18, hy = origY + Math.sin(ang) * 12;
@@ -1337,8 +1339,10 @@ class TDP4Game {
     }
   }
 
-  loop(now) {
+  loop(now, loopId) {
     if (!this.running) return;
+    // Only the newest loop chain may run (prevents doubled speed if a second rAF chain is ever started)
+    if (loopId !== undefined && loopId !== this.loopId) return;
     const rawDt = Math.min(0.1, (now - this.lastTime) / 1000);
     this.lastTime = now;
     this.frameTimes.push(rawDt * 1000);
@@ -1366,7 +1370,7 @@ class TDP4Game {
       this.fpsLast = now;
     }
 
-    requestAnimationFrame((t) => this.loop(t));
+    requestAnimationFrame((t) => this.loop(t, loopId));
   }
 
   stepPhysics(dt) {
