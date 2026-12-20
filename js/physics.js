@@ -5,11 +5,23 @@
 const TDP4_PHYS = {
   PPM: 30,
   DT: 1 / 30,
-  GRAVITY: 10 * 30,           // 300 px/s^2
-  WALK_SPEED: 3.5 * 30,       // 105 px/s
-  CROUCH_SPEED: 1.75 * 30,    // 52.5 px/s
-  CRAWL_SPEED: (3.5 / 3) * 30,// 35 px/s
-  JUMP_VY: -8.75 * 30,        // -262.5 px/s
+  GRAVITY: 10 * 30,           // 300 px/s^2 (projectiles / flags: original TDP4)
+  // v2.2 character movement (tight, weighty; original ratios preserved: jump peak ~115px = original 3.83 m,
+  // crawl = 60% of walk, crouch-walk = 75% of walk). Original TDP4 g=300 gave a 1.75 s moon airtime.
+  WALK_SPEED: 250,            // px/s
+  CROUCH_SPEED: 188,          // px/s
+  CRAWL_SPEED: 150,           // px/s (fast usable crawl under Corridor hanging wall)
+  PLAYER_GRAVITY: 1650,       // px/s^2 rising
+  FALL_MULT: 1.45,            // faster, crisp descent
+  JUMP_VY: -640,              // px/s -> peak ~114 px
+  JUMP_CUT: 0.45,             // variable jump: early release cuts upward velocity
+  GROUND_ACCEL_TIME: 0.10,    // s to reach max speed
+  GROUND_DECEL_TIME: 0.08,    // s to stop
+  AIR_ACCEL_TIME: 0.22,
+  AIR_DRAG: 0.88,             // per step when no horizontal input in air
+  STEP_UP_HEIGHT: 38,         // auto step-up over low steps / ramp lips (px)
+  SLOPE_SNAP_DOWN: 14,        // glue to descending slopes (px)
+  UNIT_SEPARATION: 20,        // soft unit-vs-unit min distance (px)
   PLAYER_W: 21,
   PLAYER_H: 34,
   HEAD_RADIUS: 10.5,
@@ -419,6 +431,47 @@ class PhysicsWorld {
     const clearAbove = !this.pointInFloor(axFar, feetY - 62) && !this.pointInFloor(axFar, feetY - 92);
     const headRoomHere = !this.pointInFloor(x, feetY - 56) && (feetY - 56 > this.getCeilingY(x));
     return clearAbove && headRoomHere;
+  }
+
+
+  // True if the AABB body [cx±hw] x [cy±hh] overlaps no floor polygon (small skin shrink)
+  boxFits(cx, cy, hw, hh) {
+    const w = Math.max(1, hw - 0.4), h = Math.max(1, hh - 0.4);
+    if (cy - h < Math.max(this.getCeilingY(cx), 2) - 0.5) return false;
+    const minX = Math.max(hw + 4, this.leftWallX + hw + 0.5);
+    const maxX = Math.min(this.width - hw - 4, this.rightWallX - hw - 0.5);
+    if (cx < minX || cx > maxX) return false;
+    for (let i = 0; i < this.floorPolys.length; i++) {
+      if (this.satAABBPoly(cx, cy, w, h, this.floorPolys[i])) return false;
+    }
+    return true;
+  }
+
+  // Auto step-up (circle-foot behaviour of original Box2D body): grounded unit blocked horizontally.
+  // Probe upward up to STEP_UP_HEIGHT; if the body fits there and lands on a surface no higher than
+  // stepH above the current feet, lift it and keep the intended horizontal advance.
+  tryStepUp(u, hw, hh, dir, wantDx, stepH) {
+    if (!dir) return false;
+    const feetY = u.y + hh;
+    const adv = Math.max(Math.abs(wantDx), 1.2);
+    const nx = u.x + dir * adv;
+    for (let lift = 2; lift <= stepH + 0.01; lift += 2) {
+      const cy = u.y - lift;
+      if (!this.boxFits(nx, cy, hw, hh)) continue;
+      // Drop down from the lifted position to find the landing surface
+      let landY = null;
+      for (let d = 0; d <= lift + 2; d += 1) {
+        if (!this.boxFits(nx, cy + d + 1, hw, hh)) { landY = cy + d; break; }
+      }
+      if (landY === null) continue;
+      const rise = feetY - (landY + hh);
+      if (rise < 0.5 || rise > stepH + 0.5) continue;
+      u.x = nx;
+      u.y = landY;
+      u.vy = 0;
+      return true;
+    }
+    return false;
   }
 
   pointInFloor(x, y) {

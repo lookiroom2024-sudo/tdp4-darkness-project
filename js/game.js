@@ -521,15 +521,24 @@ class TDP4Game {
         this.switchWeapon(this.player, parseInt(k.slice(5), 10) - 1);
       }
       if (k === 'Space' || k === 'KeyW' || k === 'ArrowUp') {
+        this.jumpHeld = true;
         this.tryJump(this.player);
       }
+      // G (and E) throw a hand grenade
+      if (k === 'KeyG' || (e.key && e.key.toLowerCase() === 'g') || e.key === 'п' || e.key === 'П') {
+        if (!e.repeat) this.throwHandGrenade(this.player);
+      }
     });
-    window.addEventListener('keyup', (e) => { this.keys[e.code] = false; });
+    window.addEventListener('keyup', (e) => {
+      this.keys[e.code] = false;
+      if (e.code === 'Space' || e.code === 'KeyW' || e.code === 'ArrowUp') this.releaseJump(this.player);
+    });
 
     // Desktop Mouse on canvas
     this.canvas.addEventListener('mousemove', (e) => {
-      this.mouse.x = e.clientX;
-      this.mouse.y = e.clientY;
+      const rc = this.canvas.getBoundingClientRect();
+      this.mouse.x = e.clientX - rc.left;
+      this.mouse.y = e.clientY - rc.top;
       this.mouse.active = true;
     });
     this.canvas.addEventListener('mousedown', (e) => {
@@ -647,8 +656,13 @@ class TDP4Game {
     btnJump.addEventListener('pointerdown', (e) => {
       e.preventDefault();
       this.audio.unlock();
+      this.jumpHeld = true;
       this.tryJump(this.player);
     });
+    const endJumpBtn = () => { this.jumpHeld = false; this.releaseJump(this.player); };
+    btnJump.addEventListener('pointerup', endJumpBtn);
+    btnJump.addEventListener('pointercancel', endJumpBtn);
+    btnJump.addEventListener('pointerleave', endJumpBtn);
 
     const btnGrenade = document.getElementById('btnGrenade');
     btnGrenade.addEventListener('pointerdown', (e) => {
@@ -706,6 +720,10 @@ class TDP4Game {
     this.explosions = [];
     this.dmgNums = [];
     this.killFeed = [];
+    const kfEl = document.getElementById('killFeed');
+    if (kfEl) kfEl.innerHTML = '';
+    this.tracers = [];
+    this.jumpHeld = false;
     this.scoreRed = 0;
     this.scoreBlue = 0;
     this.matchTimeLeft = 300;
@@ -840,7 +858,9 @@ class TDP4Game {
     const midX = this.map.width * 0.5;
     let pool = spawns;
     if (this.mode === 'ctf' || this.mode === 'tdm') {
-      const teamSpawns = spawns.filter(s => u.team === 1 ? s.x < midX : s.x >= midX);
+      // Team bases: Red on the Red (left) side x < 1200, Blue on the Blue (right) side x > 2500
+      let teamSpawns = spawns.filter(s => u.team === 1 ? s.x < 1200 : s.x > 2500);
+      if (!teamSpawns.length) teamSpawns = spawns.filter(s => u.team === 1 ? s.x < midX : s.x >= midX);
       if (teamSpawns.length) pool = teamSpawns;
     }
     // Pick spawn furthest from enemies
@@ -879,7 +899,11 @@ class TDP4Game {
     u.aimAngle = u.facing > 0 ? 0 : Math.PI;
     // Plant feet dead-on the floor surface below spawn point (never float in mid-air!)
     u.x = best.x;
-    const gY = this.phys.findGroundY(best.x, best.y - 24, true);
+    u.jumping = false;
+    u.jumpCutDone = false;
+    // Find the solid floor at/below the spawn marker (scan upward a little, then fall back to scanning from above)
+    let gY = this.phys.findGroundY(best.x, best.y - 24, true);
+    if (gY === null) gY = this.phys.findGroundY(best.x, 150, true);
     u.y = gY !== null ? (gY - u.halfH) : (best.y - u.halfH);
     const sRes = this.phys.resolveBody(u, u.halfW, u.halfH, 0, true);
     u.onGround = sRes.grounded || gY !== null;
@@ -950,6 +974,29 @@ class TDP4Game {
     });
   }
 
+  // Recompute player aim from the SCREEN-space mouse position using the CURRENT camera (zero drift)
+  updatePlayerAim() {
+    const u = this.player;
+    if (!u || !u.alive || !this.mouse.active || this.touch.aimActive) return;
+    const R = this.renderer;
+    const wx = (this.mouse.x - R.viewW * 0.5) / R.scale + R.camX;
+    const wy = (this.mouse.y - R.viewH * 0.5) / R.scale + R.camY;
+    this.mouse.worldX = wx;
+    this.mouse.worldY = wy;
+    const sh = R.getShoulderLocal(u);
+    const px = u.prevX !== undefined ? u.prevX : u.x;
+    u.aimAngle = Math.atan2(wy - (u.y + sh.y), wx - (u.x + sh.x));
+    u.facing = Math.cos(u.aimAngle) >= 0 ? 1 : -1;
+  }
+
+  releaseJump(u) {
+    this.jumpHeld = false;
+    if (u && u.jumping && u.vy < 0 && !u.jumpCutDone) {
+      u.vy *= TDP4_PHYS.JUMP_CUT;
+      u.jumpCutDone = true;
+    }
+  }
+
   tryJump(u) {
     if (!u || !u.alive) return;
     if ((u.onGround || u.coyoteTimer > 0) && u.jumpCd <= 0) {
@@ -961,6 +1008,8 @@ class TDP4Game {
       u.crouching = false;
       u.y += (prevHalfH - u.halfH);
       u.vy = TDP4_PHYS.JUMP_VY;
+      u.jumping = true;
+      u.jumpCutDone = false;
       u.onGround = false;
       u.coyoteTimer = 0;
       u.jumpCd = u.isPlayer ? 220 : 1150;
@@ -982,11 +1031,14 @@ class TDP4Game {
   throwHandGrenade(u) {
     if (!u || !u.alive || u.grenades <= 0) return;
     u.grenades--;
+    if (u.isPlayer) this.updatePlayerAim();
     const ang = u.aimAngle;
-    const speed = 7 * TDP4_PHYS.PPM; // 7 m/s
-    const upBoost = -5 * TDP4_PHYS.PPM; // +5 m/s upward
-    const origX = u.x, origY = u.y - 10;
-    const sp = this.phys.safeSpawnPoint(origX, origY, origX + Math.cos(ang) * 14, origY + Math.sin(ang) * 14, 4);
+    const speed = 500; // px/s along aim (snappy throw that flies where you aim)
+    const upBoost = -110; // slight upward arc
+    // Launch from chest/hand
+    const origX = u.x, origY = u.y - (u.crawling ? 2 : 13);
+    const hx = origX + Math.cos(ang) * 18, hy = origY + Math.sin(ang) * 12;
+    const sp = this.phys.safeSpawnPoint(origX, origY, hx, hy, 4);
     this.projectiles.push({
       kind: 'hand_grenade',
       owner: u,
@@ -994,6 +1046,7 @@ class TDP4Game {
       y: sp.y,
       prevX: sp.x,
       prevY: sp.y,
+      spawnX: sp.x,
       vx: Math.cos(ang) * speed + u.vx * 0.3,
       vy: Math.sin(ang) * speed + upBoost,
       gravity: true,
@@ -1301,6 +1354,7 @@ class TDP4Game {
       steps++;
     }
 
+    this.updatePlayerAim();
     this.renderer.render(this, this.acc / dt);
     this.updateHud();
 
@@ -1397,10 +1451,7 @@ class TDP4Game {
         if (this.touch.aimActive) {
           u.aimAngle = Math.atan2(this.touch.aimY, this.touch.aimX);
         } else if (this.mouse.active) {
-          const sh = this.renderer.getShoulderLocal(u);
-          const worldX = (this.mouse.x - this.renderer.viewW * 0.5) / this.renderer.scale + this.renderer.camX;
-          const worldY = (this.mouse.y - this.renderer.viewH * 0.5) / this.renderer.scale + this.renderer.camY;
-          u.aimAngle = Math.atan2(worldY - (u.y + sh.y), worldX - (u.x + sh.x));
+          this.updatePlayerAim();
         } else if (Math.abs(this.touch.moveX) > 0.15) {
           // Left joystick auto-facing & aiming when right stick is not held
           const dir = this.touch.moveX > 0 ? 1 : -1;
@@ -1438,28 +1489,68 @@ class TDP4Game {
 
       u.facing = Math.cos(u.aimAngle) >= 0 ? 1 : -1;
 
-      // Exact TDP4 movement speeds (NO penalty when carrying flag!)
-      const maxSpd = u.crawling ? TDP4_PHYS.CRAWL_SPEED : (u.crouching ? TDP4_PHYS.CROUCH_SPEED : TDP4_PHYS.WALK_SPEED);
-      const targetVx = Math.max(-1, Math.min(1, moveDir)) * maxSpd;
-      const accel = u.onGround ? 0.42 : 0.18;
-      u.vx += (targetVx - u.vx) * accel;
-      if (Math.abs(u.vx) < 2 && Math.abs(moveDir) < 0.05) u.vx = 0;
+      // Movement speeds (NO penalty when carrying flag!)
+      const maxSpd = u.crawling ? TDP4_PHYS.CRAWL_SPEED : (u.crouching ? TDP4_PHYS.CROUCH_SPEED : TDP4_PHYS.WALK_SPEED);      const md = Math.max(-1, Math.min(1, moveDir));
+      const targetVx = md * maxSpd;
+      const hasInput = Math.abs(md) > 0.05;
+      if (u.onGround) {
+        const reversing = hasInput && Math.sign(targetVx) !== Math.sign(u.vx) && Math.abs(u.vx) > 1;
+        const t = (!hasInput || reversing) ? TDP4_PHYS.GROUND_DECEL_TIME : TDP4_PHYS.GROUND_ACCEL_TIME;
+        const rate = (hasInput ? maxSpd : Math.max(Math.abs(u.vx), TDP4_PHYS.CRAWL_SPEED)) / t;
+        const dv = rate * dt;
+        if (u.vx < targetVx) u.vx = Math.min(targetVx, u.vx + dv);
+        else u.vx = Math.max(targetVx, u.vx - dv);
+      } else if (hasInput) {
+        const rate = maxSpd / TDP4_PHYS.AIR_ACCEL_TIME;
+        const dv = rate * dt;
+        if (u.vx < targetVx) u.vx = Math.min(targetVx, u.vx + dv);
+        else u.vx = Math.max(targetVx, u.vx - dv);
+      } else {
+        // Clean air control: no runaway drift without horizontal input
+        u.vx *= TDP4_PHYS.AIR_DRAG;
+      }
+      if (Math.abs(u.vx) < 1.5 && !hasInput) u.vx = 0;
 
-      // Gravity & integrate
-      u.vy += TDP4_PHYS.GRAVITY * dt;
-      if (u.vy > 600) u.vy = 600;
-      u.x += u.vx * dt;
+      // Variable jump height: releasing jump early while rising cuts the jump
+      if (u.isPlayer && u.jumping && !this.jumpHeld && u.vy < 0 && !u.jumpCutDone) {
+        u.vy *= TDP4_PHYS.JUMP_CUT;
+        u.jumpCutDone = true;
+      }
+
+      // Gravity (stronger base + faster fall) & integrate
+      const g = TDP4_PHYS.PLAYER_GRAVITY * (u.vy > 0 ? TDP4_PHYS.FALL_MULT : 1);
+      u.vy += g * dt;
+      if (u.vy > 1100) u.vy = 1100;
+      const xBefore = u.x;
+      const wantDx = u.vx * dt;
+      u.x += wantDx;
       u.y += u.vy * dt;
 
       const wasOnGround = u.onGround;
       const isIdle = Math.abs(moveDir) < 0.05 && Math.abs(u.vx) < 10 && wasOnGround;
       const res = this.phys.resolveBody(u, u.halfW, u.halfH, 0, isIdle);
       let grounded = res.grounded;
+
+      // Auto step-up: grounded & trying to move horizontally but blocked by a low step / ramp lip
+      const stepDir = hasInput ? Math.sign(md) : (Math.abs(wantDx) > 0.05 ? Math.sign(wantDx) : 0);
+      if (stepDir !== 0 && (wasOnGround || grounded) && u.vy >= -1) {
+        const progressed = (u.x - xBefore) * stepDir;
+        if (res.hitWall || progressed < Math.abs(wantDx) * 0.6) {
+          const savedVx = u.vx;
+          if (this.phys.tryStepUp(u, u.halfW, u.halfH, stepDir, wantDx, TDP4_PHYS.STEP_UP_HEIGHT)) {
+            grounded = true;
+            u.vx = savedVx;
+            u.steppedUp = true;
+          }
+        }
+      }
+
       // Slope ground-snapping: keep walking characters firmly planted on downward ramps!
       if (!grounded && wasOnGround && u.vy >= 0) {
-        grounded = this.phys.snapToGround(u, u.halfW, u.halfH, 11);
+        grounded = this.phys.snapToGround(u, u.halfW, u.halfH, TDP4_PHYS.SLOPE_SNAP_DOWN);
       }
       u.onGround = grounded;
+      if (grounded) u.jumping = false;
       u.coyoteTimer = grounded ? 60 : Math.max(0, u.coyoteTimer - dtMs);
 
       // Out-of-bounds pit kill
@@ -1468,17 +1559,50 @@ class TDP4Game {
         continue;
       }
 
-      // Animation stance & frame
-      const moving = Math.abs(u.vx) > 12;
+      // Animation stance & frame — leg cycle driven by ACTUAL horizontal displacement (no skating)
+      const actualDx = u.x - xBefore;
+      u.blocked = hasInput && Math.abs(actualDx) < 0.35;
+      const moving = Math.abs(actualDx) >= 0.35 && Math.abs(u.vx) > 8;
       if (!u.onGround) u.stance = 'jump';
       else if (u.crawling) u.stance = moving ? 'crawlwalk' : 'crawl';
       else if (u.crouching) u.stance = moving ? 'crouchwalk' : 'crouch';
       else u.stance = moving ? 'walk' : 'stay';
 
-      if (moving) u.animFrame += dt * (u.crawling ? 10 : u.crouching ? 14 : 20);
-      else u.animFrame = 0;
+      if (moving) {
+        const strideRate = u.crawling ? 0.085 : u.crouching ? 0.075 : 0.062;
+        u.animFrame += Math.abs(actualDx) * strideRate;
+      } else if (u.onGround) {
+        u.animFrame = 0;
+      }
 
       if (wantFire) this.fireWeapon(u);
+    }
+
+    // Soft unit-vs-unit horizontal separation so units never stack / phase through each other
+    {
+      const alive = this.units.filter(q => q.alive);
+      for (let i = 0; i < alive.length; i++) {
+        for (let j = i + 1; j < alive.length; j++) {
+          const a = alive[i], b = alive[j];
+          if (Math.abs(a.y - b.y) > (a.halfH + b.halfH) * 0.8) continue;
+          let dx = b.x - a.x;
+          const minD = TDP4_PHYS.UNIT_SEPARATION;
+          if (Math.abs(dx) >= minD) continue;
+          if (Math.abs(dx) < 0.01) dx = (i % 2 ? 1 : -1) * 0.01;
+          const push = (minD - Math.abs(dx)) * 0.5 * Math.sign(dx);
+          const aOld = a.x, bOld = b.x;
+          const sgn = Math.sign(push);
+          const full = (minD - Math.abs(dx)) * sgn;
+          a.x -= push; b.x += push;
+          const aBad = !this.phys.boxFits(a.x, a.y, a.halfW, a.halfH);
+          const bBad = !this.phys.boxFits(b.x, b.y, b.halfW, b.halfH);
+          if (aBad) a.x = aOld;
+          if (bBad) b.x = bOld;
+          // If one side is against a wall, push the other unit the full distance instead
+          if (aBad && !bBad) { const t = bOld + full; if (this.phys.boxFits(t, b.y, b.halfW, b.halfH)) b.x = t; }
+          if (bBad && !aBad) { const t = aOld - full; if (this.phys.boxFits(t, a.y, a.halfW, a.halfH)) a.x = t; }
+        }
+      }
     }
 
     // Update Map Items

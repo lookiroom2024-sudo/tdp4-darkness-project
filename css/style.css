@@ -796,3 +796,12 @@ html, body, #app {
 
 .stats-mini { gap: 8px !important; }
 .hud-player { min-width: 196px; }
+
+/* v2.2 HUD polish: compact translucent weapon dock that hugs the bottom edge */
+.weapon-dock { bottom: 2px; gap: 2px; }
+.weapon-dock .w-slot { height: 42px; background: rgba(14, 20, 30, 0.45); }
+.weapon-dock .ammo-hud { background: rgba(12, 17, 26, 0.5); padding-top: 1px; padding-bottom: 1px; }
+@media (max-height: 500px) {
+  .weapon-dock { bottom: 2px; }
+  .weapon-dock .w-slot { height: 36px; }
+}

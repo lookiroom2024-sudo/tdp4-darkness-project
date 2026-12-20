@@ -553,13 +553,20 @@ class TDP4Renderer {
       const sh = this.getShoulderLocal(p);
       const muzzleX = pX + sh.x + Math.cos(pAim) * bLen;
       const muzzleY = pY + sh.y + Math.sin(pAim) * bLen;
-      const aimDist = 240;
-      const endX = muzzleX + Math.cos(pAim) * aimDist;
-      const endY = muzzleY + Math.sin(pAim) * aimDist;
-      const wallHit = game.phys.raycast(muzzleX, muzzleY, endX, endY, false);
-      const cx = wallHit ? wallHit.x : endX;
-      const cy = wallHit ? wallHit.y : endY;
-
+      // Crosshair locked to the mouse cursor (screen-space) — recompute from the CURRENT camera every frame
+      let cx, cy;
+      if (game.mouse && game.mouse.active) {
+        cx = (game.mouse.x - W * 0.5) / this.scale + this.camX;
+        cy = (game.mouse.y - H * 0.5) / this.scale + this.camY;
+      } else {
+        const aimDist = 240;
+        cx = muzzleX + Math.cos(pAim) * aimDist;
+        cy = muzzleY + Math.sin(pAim) * aimDist;
+        const wh = game.phys.raycast(muzzleX, muzzleY, cx, cy, false);
+        if (wh) { cx = wh.x; cy = wh.y; }
+      }
+      this.crosshairX = cx;
+      this.crosshairY = cy;
       ctx.save();
       ctx.strokeStyle = 'rgba(239, 68, 68, 0.35)';
       ctx.lineWidth = 1;
@@ -707,8 +714,11 @@ class TDP4Renderer {
       const sx = (flag.x - this.camX) * this.scale + W * 0.5;
       const sy = (flag.y - this.camY) * this.scale + H * 0.5;
       if (sx > 30 && sx < W - 30 && sy > 30 && sy < H - 30) continue;
-      const edgeX = Math.max(26, Math.min(W - 26, sx));
-      const edgeY = Math.max(90, Math.min(H - 220, sy));
+      let edgeX = Math.max(26, Math.min(W - 26, sx));
+      let edgeY = Math.max(90, Math.min(H - 220, sy));
+      // Never sit behind the right-hand Reload / Grenade / Jump buttons or bottom controls
+      if (edgeX > W - 170 && edgeY > H - 290) edgeY = H - 290;
+      if (edgeY > H - 150) edgeY = H - 150;
       const isRed = flag.team === 1;
       ctx.save();
       ctx.fillStyle = isRed ? 'rgba(239,68,68,0.88)' : 'rgba(59,130,246,0.88)';
