@@ -1953,9 +1953,29 @@ class TDP4Game {
       const sh = this.renderer.getShoulderLocal(u);
       const aimX = targetEnemy.x - (u.x + sh.x);
       const aimY = (targetEnemy.y - 8) - (u.y + sh.y);
-      const desired = Math.atan2(aimY, aimX) + (Math.random() - 0.5) * 0.12;
+      // Human-like aim: persistent error that re-rolls a few times per second (+/-6..11 deg per bot)
+      if (u.aiAimErr === undefined) u.aiAimErr = (6 + Math.random() * 5) * Math.PI / 180;
+      u.aiAimJitterT = (u.aiAimJitterT || 0) - dtMs;
+      if (u.aiAimJitterT <= 0) {
+        u.aiAimJitterT = 180 + Math.random() * 220;
+        u.aiAimJitter = (Math.random() * 2 - 1) * u.aiAimErr;
+        u.aiAimJitterY = (Math.random() * 2 - 1) * 0.5 * u.aiAimErr;
+      }
+      const desired = Math.atan2(aimY, aimX) + (u.aiAimJitter || 0);
       u.aimAngle = desired;
-      fire = true;
+      // Reaction pause when spotting a new enemy (0.25-0.55 s)
+      if (u.aiLastTargetId !== targetEnemy.id) {
+        u.aiLastTargetId = targetEnemy.id;
+        u.aiReactMs = 250 + Math.random() * 300;
+      }
+      u.aiReactMs = Math.max(0, (u.aiReactMs || 0) - dtMs);
+      // Short controlled bursts with brief pauses between bursts
+      u.aiBurstMs = (u.aiBurstMs === undefined ? 350 + Math.random() * 300 : u.aiBurstMs) - dtMs;
+      if (u.aiBurstMs <= 0) {
+        u.aiBurstPause = !u.aiBurstPause;
+        u.aiBurstMs = u.aiBurstPause ? 220 + Math.random() * 330 : 320 + Math.random() * 380;
+      }
+      fire = u.aiReactMs <= 0 && !u.aiBurstPause;
 
       // Throw tactical grenade at enemies in medium range (bounces off walls!)
       if (u.grenades > 0 && u.aiGrenadeCd <= 0 && bestEnemyDist > 140 && bestEnemyDist < 390 && !crawl) {
@@ -1993,6 +2013,51 @@ class TDP4Game {
         u.aiGrenadeCd = 5000 + Math.random() * 3000;
       }
       u.aimAngle = moveDir >= 0 ? 0 : Math.PI;
+      u.aiLastTargetId = null;
+    }
+
+    // Tactical decision state (re-evaluated every 0.35-0.6 s, cheap)
+    u.aiTacticMs = (u.aiTacticMs || 0) - dtMs;
+    if (!u.aiStyle) u.aiStyle = ['push', 'defend', 'peek', 'flank'][Math.floor(Math.random() * 4)];
+    if (u.aiTacticMs <= 0) {
+      u.aiTacticMs = 350 + Math.random() * 250;
+      u.aiTactic = 'advance';
+      if (u.hp < u.maxHp * 0.45 && !u.carryingFlag) {
+        // Retreat / heal: head for nearest medkit, else back off away from the enemy
+        let med = null, md = 700;
+        for (const it of this.items) {
+          if (!it.active || it.kind !== 'medkit') continue;
+          const d = Math.hypot(it.x - u.x, it.y - u.y);
+          if (d < md) { md = d; med = it; }
+        }
+        u.aiTactic = 'retreat';
+        if (med) u.aiRetreatDir = Math.sign(med.x - u.x) || 1;
+        else if (nearestEnemy) u.aiRetreatDir = -Math.sign(nearestEnemy.x - u.x) || 1;
+        else u.aiRetreatDir = u.team === 1 ? -1 : 1;
+      } else if (targetEnemy && !u.carryingFlag && !crawl) {
+        const r = Math.random();
+        if (u.aiStyle === 'peek') u.aiTactic = r < 0.6 ? 'peek' : 'advance';
+        else if (u.aiStyle === 'defend') u.aiTactic = r < 0.5 ? 'hold' : (r < 0.75 ? 'peek' : 'advance');
+        else if (u.aiStyle === 'flank') u.aiTactic = r < 0.35 ? 'flank' : 'advance';
+        else u.aiTactic = r < 0.25 ? 'peek' : 'advance';
+      } else if (this.mode === 'ctf' && u.aiStyle === 'defend' && !u.carryingFlag && this.flags.length === 2) {
+        const own = this.flags.find(f => f.team === u.team);
+        if (own && Math.abs(own.homeX - u.x) > 260 && Math.random() < 0.5) {
+          u.aiGoalX = own.homeX + (u.team === 1 ? 120 : -120);
+        }
+      }
+    }
+    if (!crawl && u.aiTactic === 'retreat') {
+      moveDir = u.aiRetreatDir || 0;
+      if (u.onGround && Math.random() < 0.5) crouch = true;
+    } else if (!crawl && !u.carryingFlag && targetEnemy && (u.aiTactic === 'peek' || u.aiTactic === 'hold')) {
+      // Hold position / crouch-peek instead of charging into bullets
+      if (u.aiTactic === 'hold') moveDir = 0;
+      else moveDir = (Math.floor(performance.now() / 450) % 2 === 0) ? 0 : -Math.sign(targetEnemy.x - u.x);
+      if (u.onGround) crouch = true;
+    } else if (!crawl && targetEnemy && u.aiTactic === 'flank' && bestEnemyDist < 420) {
+      // Flank: keep moving, prefer closing in from current side with occasional crouch
+      if (u.onGround && Math.random() < 0.3) crouch = true;
     }
 
     return { moveDir, fire, crawl, crouch };
