@@ -1,0 +1,762 @@
+{
+  "death_human_man_0.mp3": {
+    "start": 0.0,
+    "duration": 2612.2448979591836
+  },
+  "death_human_man_1.mp3": {
+    "start": 3612.2448979591836,
+    "duration": 1697.9591836734694
+  },
+  "death_human_man_2.mp3": {
+    "start": 6310.2040816326535,
+    "duration": 1436.7346938775509
+  },
+  "death_human_man_3.mp3": {
+    "start": 8746.938775510203,
+    "duration": 2115.918367346939
+  },
+  "death_human_man_4.mp3": {
+    "start": 11862.857142857141,
+    "duration": 2586.122448979592
+  },
+  "death_human_man_5.mp3": {
+    "start": 15448.979591836733,
+    "duration": 2220.408163265306
+  },
+  "death_human_man_6.mp3": {
+    "start": 18669.387755102038,
+    "duration": 2586.122448979592
+  },
+  "death_human_woman_0.mp3": {
+    "start": 22255.51020408163,
+    "duration": 1593.4693877551022
+  },
+  "death_human_woman_1.mp3": {
+    "start": 24848.979591836734,
+    "duration": 2455.5102040816328
+  },
+  "death_human_woman_2.mp3": {
+    "start": 28304.489795918365,
+    "duration": 2168.1632653061224
+  },
+  "death_human_woman_3.mp3": {
+    "start": 31472.65306122449,
+    "duration": 1933.061224489796
+  },
+  "death_human_woman_4.mp3": {
+    "start": 34405.71428571428,
+    "duration": 1253.8775510204082
+  },
+  "death_human_woman_5.mp3": {
+    "start": 36659.59183673469,
+    "duration": 1541.2244897959183
+  },
+  "death_human_woman_6.mp3": {
+    "start": 39200.81632653061,
+    "duration": 2246.530612244898
+  },
+  "death_mutant_0.mp3": {
+    "start": 42447.3469387755,
+    "duration": 1515.1020408163265
+  },
+  "death_mutant_1.mp3": {
+    "start": 44962.44897959183,
+    "duration": 1906.938775510204
+  },
+  "death_mutant_2.mp3": {
+    "start": 47869.387755102034,
+    "duration": 1645.7142857142858
+  },
+  "death_mutant_3.mp3": {
+    "start": 50515.10204081632,
+    "duration": 1959.1836734693877
+  },
+  "death_mutant_4.mp3": {
+    "start": 53474.2857142857,
+    "duration": 2612.2448979591836
+  },
+  "death_robot_0.mp3": {
+    "start": 57086.53061224489,
+    "duration": 2481.6326530612246
+  },
+  "death_robot_1.mp3": {
+    "start": 60568.16326530612,
+    "duration": 3056.326530612245
+  },
+  "death_robot_2.mp3": {
+    "start": 64624.48979591836,
+    "duration": 3160.8163265306125
+  },
+  "death_robot_3.mp3": {
+    "start": 68785.30612244896,
+    "duration": 3892.2448979591836
+  },
+  "death_robot_4.mp3": {
+    "start": 73677.55102040815,
+    "duration": 3448.1632653061224
+  },
+  "snd_combo_10.mp3": {
+    "start": 78125.71428571428,
+    "duration": 1515.1020408163265
+  },
+  "snd_combo_10_normal.mp3": {
+    "start": 80640.8163265306,
+    "duration": 1854.6938775510205
+  },
+  "snd_combo_2.mp3": {
+    "start": 83495.51020408163,
+    "duration": 2011.4285714285716
+  },
+  "snd_combo_3.mp3": {
+    "start": 86506.93877551019,
+    "duration": 2220.408163265306
+  },
+  "snd_combo_4.mp3": {
+    "start": 89727.3469387755,
+    "duration": 2037.5510204081634
+  },
+  "snd_combo_5.mp3": {
+    "start": 92764.89795918367,
+    "duration": 1515.1020408163265
+  },
+  "snd_combo_6.mp3": {
+    "start": 95280.0,
+    "duration": 4623.673469387755
+  },
+  "snd_combo_7.mp3": {
+    "start": 100903.67346938775,
+    "duration": 1802.4489795918369
+  },
+  "snd_combo_8.mp3": {
+    "start": 103706.12244897959,
+    "duration": 1724.0816326530612
+  },
+  "snd_combo_9.mp3": {
+    "start": 106430.20408163265,
+    "duration": 2168.1632653061224
+  },
+  "snd_contest_lose.mp3": {
+    "start": 109598.36734693877,
+    "duration": 2351.0204081632655
+  },
+  "snd_contest_started.mp3": {
+    "start": 112949.38775510204,
+    "duration": 1933.061224489796
+  },
+  "snd_contest_win.mp3": {
+    "start": 115882.44897959183,
+    "duration": 3500.408163265306
+  },
+  "snd_dead.mp3": {
+    "start": 120382.85714285714,
+    "duration": 1515.1020408163265
+  },
+  "snd_elemental.mp3": {
+    "start": 122897.95918367348,
+    "duration": 1115.6235827664398
+  },
+  "snd_elemental3_hit.mp3": {
+    "start": 125013.58276643991,
+    "duration": 1384.4897959183672
+  },
+  "snd_elemental_2_hit.mp3": {
+    "start": 127398.07256235828,
+    "duration": 1697.9591836734694
+  },
+  "snd_elemental_hit.mp3": {
+    "start": 130096.03174603176,
+    "duration": 4702.040816326531
+  },
+  "snd_explosion.mp3": {
+    "start": 135798.07256235828,
+    "duration": 2246.530612244898
+  },
+  "snd_flag_captured_blue.mp3": {
+    "start": 139044.6031746032,
+    "duration": 1933.061224489796
+  },
+  "snd_flag_captured_red.mp3": {
+    "start": 141977.664399093,
+    "duration": 1933.061224489796
+  },
+  "snd_flag_delivered_blue.mp3": {
+    "start": 144910.72562358278,
+    "duration": 1933.061224489796
+  },
+  "snd_flag_delivered_red.mp3": {
+    "start": 147843.78684807257,
+    "duration": 1933.061224489796
+  },
+  "snd_flag_lost.mp3": {
+    "start": 150776.84807256237,
+    "duration": 2298.7755102040815
+  },
+  "snd_flag_returned.mp3": {
+    "start": 154075.62358276645,
+    "duration": 1933.061224489796
+  },
+  "snd_flesh_hit.mp3": {
+    "start": 157008.68480725624,
+    "duration": 470.204081632653
+  },
+  "snd_grenade_blow.mp3": {
+    "start": 158478.8888888889,
+    "duration": 731.4285714285714
+  },
+  "snd_grenade_throw.mp3": {
+    "start": 160210.31746031748,
+    "duration": 888.1632653061224
+  },
+  "snd_item_picked.mp3": {
+    "start": 162098.4807256236,
+    "duration": 626.9387755102041
+  },
+  "snd_level_up.mp3": {
+    "start": 163725.41950113382,
+    "duration": 2351.0204081632655
+  },
+  "snd_medal.mp3": {
+    "start": 167076.43990929707,
+    "duration": 1332.2448979591836
+  },
+  "snd_money.mp3": {
+    "start": 169408.68480725624,
+    "duration": 3735.5102040816328
+  },
+  "snd_snowman_blow.mp3": {
+    "start": 174144.19501133787,
+    "duration": 757.5510204081633
+  },
+  "snd_tutorial_task.mp3": {
+    "start": 175901.74603174604,
+    "duration": 992.6530612244899
+  },
+  "snd_weapon_1.mp3": {
+    "start": 177894.39909297053,
+    "duration": 992.6530612244899
+  },
+  "snd_weapon_11.mp3": {
+    "start": 179887.05215419503,
+    "duration": 3004.081632653061
+  },
+  "snd_weapon_11_rel.mp3": {
+    "start": 183891.13378684808,
+    "duration": 470.204081632653
+  },
+  "snd_weapon_12.mp3": {
+    "start": 185361.33786848074,
+    "duration": 940.408163265306
+  },
+  "snd_weapon_12_rel.mp3": {
+    "start": 187301.74603174604,
+    "duration": 992.6530612244899
+  },
+  "snd_weapon_13.mp3": {
+    "start": 189294.39909297053,
+    "duration": 1123.265306122449
+  },
+  "snd_weapon_131.mp3": {
+    "start": 191417.664399093,
+    "duration": 626.9387755102041
+  },
+  "snd_weapon_131_rel.mp3": {
+    "start": 193044.6031746032,
+    "duration": 1671.8367346938776
+  },
+  "snd_weapon_13_rel.mp3": {
+    "start": 195716.43990929707,
+    "duration": 522.4489795918367
+  },
+  "snd_weapon_14.mp3": {
+    "start": 197238.8888888889,
+    "duration": 653.0612244897959
+  },
+  "snd_weapon_14_rel.mp3": {
+    "start": 198891.9501133787,
+    "duration": 3683.265306122449
+  },
+  "snd_weapon_15.mp3": {
+    "start": 203575.21541950115,
+    "duration": 1071.0204081632653
+  },
+  "snd_weapon_15_rel.mp3": {
+    "start": 205646.2358276644,
+    "duration": 470.204081632653
+  },
+  "snd_weapon_16.mp3": {
+    "start": 207116.43990929707,
+    "duration": 626.9387755102041
+  },
+  "snd_weapon_16_rel.mp3": {
+    "start": 208743.37868480728,
+    "duration": 3082.4489795918366
+  },
+  "snd_weapon_17.mp3": {
+    "start": 212825.8276643991,
+    "duration": 574.6938775510204
+  },
+  "snd_weapon_17_rel.mp3": {
+    "start": 214400.52154195012,
+    "duration": 2925.714285714286
+  },
+  "snd_weapon_18.mp3": {
+    "start": 218326.2358276644,
+    "duration": 207.50566893424036
+  },
+  "snd_weapon_18_rel.mp3": {
+    "start": 219533.74149659864,
+    "duration": 2000.0
+  },
+  "snd_weapon_19.mp3": {
+    "start": 222533.74149659864,
+    "duration": 169.81859410430837
+  },
+  "snd_weapon_19_rel.mp3": {
+    "start": 223703.56009070296,
+    "duration": 3016.0544217687075
+  },
+  "snd_weapon_1_rel.mp3": {
+    "start": 227719.61451247166,
+    "duration": 679.1836734693878
+  },
+  "snd_weapon_2.mp3": {
+    "start": 229398.79818594104,
+    "duration": 1645.7142857142858
+  },
+  "snd_weapon_21.mp3": {
+    "start": 232044.51247165533,
+    "duration": 2403.265306122449
+  },
+  "snd_weapon_21_rel.mp3": {
+    "start": 235447.77777777778,
+    "duration": 3683.265306122449
+  },
+  "snd_weapon_22.mp3": {
+    "start": 240131.04308390024,
+    "duration": 1123.265306122449
+  },
+  "snd_weapon_22_rel.mp3": {
+    "start": 242254.3083900227,
+    "duration": 862.0408163265306
+  },
+  "snd_weapon_23.mp3": {
+    "start": 244116.34920634923,
+    "duration": 1462.857142857143
+  },
+  "snd_weapon_23_rel.mp3": {
+    "start": 246579.20634920636,
+    "duration": 574.6938775510204
+  },
+  "snd_weapon_24.mp3": {
+    "start": 248153.90022675737,
+    "duration": 470.204081632653
+  },
+  "snd_weapon_24_rel.mp3": {
+    "start": 249624.10430839003,
+    "duration": 574.6938775510204
+  },
+  "snd_weapon_25.mp3": {
+    "start": 251198.79818594104,
+    "duration": 1462.857142857143
+  },
+  "snd_weapon_25_rel.mp3": {
+    "start": 253661.65532879817,
+    "duration": 574.6938775510204
+  },
+  "snd_weapon_26.mp3": {
+    "start": 255236.34920634917,
+    "duration": 1123.265306122449
+  },
+  "snd_weapon_26_rel.mp3": {
+    "start": 257359.61451247163,
+    "duration": 862.0408163265306
+  },
+  "snd_weapon_27.mp3": {
+    "start": 259221.65532879817,
+    "duration": 2000.0
+  },
+  "snd_weapon_27_rel.mp3": {
+    "start": 262221.65532879817,
+    "duration": 1906.8027210884352
+  },
+  "snd_weapon_2_rel.mp3": {
+    "start": 265128.4580498866,
+    "duration": 679.1836734693878
+  },
+  "snd_weapon_3.mp3": {
+    "start": 266807.64172335604,
+    "duration": 1462.857142857143
+  },
+  "snd_weapon_31.mp3": {
+    "start": 269270.4988662132,
+    "duration": 1280.0
+  },
+  "snd_weapon_31_rel.mp3": {
+    "start": 271550.4988662132,
+    "duration": 992.6530612244899
+  },
+  "snd_weapon_32.mp3": {
+    "start": 273543.1519274377,
+    "duration": 2115.918367346939
+  },
+  "snd_weapon_32_rel.mp3": {
+    "start": 276659.0702947846,
+    "duration": 522.4489795918367
+  },
+  "snd_weapon_33.mp3": {
+    "start": 278181.51927437645,
+    "duration": 1227.7551020408164
+  },
+  "snd_weapon_33_rel.mp3": {
+    "start": 280409.2743764173,
+    "duration": 548.5714285714286
+  },
+  "snd_weapon_34.mp3": {
+    "start": 281957.8458049887,
+    "duration": 287.3469387755102
+  },
+  "snd_weapon_34_rel.mp3": {
+    "start": 283245.1927437642,
+    "duration": 731.4285714285714
+  },
+  "snd_weapon_35.mp3": {
+    "start": 284976.6213151928,
+    "duration": 1358.3673469387757
+  },
+  "snd_weapon_35_rel.mp3": {
+    "start": 287334.98866213154,
+    "duration": 1488.9795918367347
+  },
+  "snd_weapon_36.mp3": {
+    "start": 289823.9682539683,
+    "duration": 1724.0816326530612
+  },
+  "snd_weapon_36_rel.mp3": {
+    "start": 292548.04988662136,
+    "duration": 1645.7142857142858
+  },
+  "snd_weapon_37.mp3": {
+    "start": 295193.7641723356,
+    "duration": 1906.938775510204
+  },
+  "snd_weapon_37_rel.mp3": {
+    "start": 298100.7029478458,
+    "duration": 992.6530612244899
+  },
+  "snd_weapon_38.mp3": {
+    "start": 300093.3560090703,
+    "duration": 1089.0022675736961
+  },
+  "snd_weapon_38_rel.mp3": {
+    "start": 302182.35827664396,
+    "duration": 2455.5102040816328
+  },
+  "snd_weapon_39.mp3": {
+    "start": 305637.8684807256,
+    "duration": 623.6054421768707
+  },
+  "snd_weapon_39_rel.mp3": {
+    "start": 307261.4739229025,
+    "duration": 1800.0
+  },
+  "snd_weapon_3_rel.mp3": {
+    "start": 310061.4739229025,
+    "duration": 783.6734693877551
+  },
+  "snd_weapon_4.mp3": {
+    "start": 311845.14739229024,
+    "duration": 1384.4897959183672
+  },
+  "snd_weapon_41.mp3": {
+    "start": 314229.6371882086,
+    "duration": 888.1632653061224
+  },
+  "snd_weapon_41_rel.mp3": {
+    "start": 316117.8004535147,
+    "duration": 444.0816326530612
+  },
+  "snd_weapon_42.mp3": {
+    "start": 317561.88208616775,
+    "duration": 1253.8775510204082
+  },
+  "snd_weapon_42_rel.mp3": {
+    "start": 319815.75963718817,
+    "duration": 1201.6326530612246
+  },
+  "snd_weapon_43.mp3": {
+    "start": 322017.3922902494,
+    "duration": 3004.081632653061
+  },
+  "snd_weapon_43_rel.mp3": {
+    "start": 326021.4739229025,
+    "duration": 653.0612244897959
+  },
+  "snd_weapon_44.mp3": {
+    "start": 327674.5351473923,
+    "duration": 783.6734693877551
+  },
+  "snd_weapon_44_rel.mp3": {
+    "start": 329458.20861678006,
+    "duration": 914.2857142857142
+  },
+  "snd_weapon_45.mp3": {
+    "start": 331372.4943310658,
+    "duration": 391.83673469387753
+  },
+  "snd_weapon_45_rel.mp3": {
+    "start": 332764.3310657597,
+    "duration": 731.4285714285714
+  },
+  "snd_weapon_46.mp3": {
+    "start": 334495.7596371883,
+    "duration": 2037.5510204081634
+  },
+  "snd_weapon_46_rel.mp3": {
+    "start": 337533.31065759645,
+    "duration": 1776.3265306122448
+  },
+  "snd_weapon_47.mp3": {
+    "start": 340309.6371882087,
+    "duration": 539.1156462585034
+  },
+  "snd_weapon_47_rel.mp3": {
+    "start": 341848.7528344672,
+    "duration": 2286.235827664399
+  },
+  "snd_weapon_4_rel.mp3": {
+    "start": 345134.9886621316,
+    "duration": 1253.8775510204082
+  },
+  "snd_weapon_5.mp3": {
+    "start": 347388.866213152,
+    "duration": 1081.9954648526077
+  },
+  "snd_weapon_51.mp3": {
+    "start": 349470.8616780046,
+    "duration": 1253.8775510204082
+  },
+  "snd_weapon_51_rel.mp3": {
+    "start": 351724.739229025,
+    "duration": 1332.2448979591836
+  },
+  "snd_weapon_52.mp3": {
+    "start": 354056.9841269842,
+    "duration": 1436.7346938775509
+  },
+  "snd_weapon_52_rel.mp3": {
+    "start": 356493.7188208618,
+    "duration": 1880.816326530612
+  },
+  "snd_weapon_53.mp3": {
+    "start": 359374.53514739237,
+    "duration": 1253.8775510204082
+  },
+  "snd_weapon_53_rel.mp3": {
+    "start": 361628.4126984128,
+    "duration": 2298.7755102040815
+  },
+  "snd_weapon_54.mp3": {
+    "start": 364927.18820861686,
+    "duration": 1149.3877551020407
+  },
+  "snd_weapon_54_rel.mp3": {
+    "start": 367076.5759637189,
+    "duration": 2742.8571428571427
+  },
+  "snd_weapon_55.mp3": {
+    "start": 370819.43310657603,
+    "duration": 1802.4489795918369
+  },
+  "snd_weapon_55_rel.mp3": {
+    "start": 373621.88208616787,
+    "duration": 4832.65306122449
+  },
+  "snd_weapon_5_rel.mp3": {
+    "start": 379454.53514739237,
+    "duration": 2429.0022675736964
+  },
+  "snd_weapon_6.mp3": {
+    "start": 382883.53741496603,
+    "duration": 574.6938775510204
+  },
+  "snd_weapon_61.mp3": {
+    "start": 384458.23129251704,
+    "duration": 1018.7755102040817
+  },
+  "snd_weapon_61_rel.mp3": {
+    "start": 386477.0068027211,
+    "duration": 783.6734693877551
+  },
+  "snd_weapon_62.mp3": {
+    "start": 388260.6802721089,
+    "duration": 1044.8979591836735
+  },
+  "snd_weapon_62_rel.mp3": {
+    "start": 390305.57823129254,
+    "duration": 548.5714285714286
+  },
+  "snd_weapon_63.mp3": {
+    "start": 391854.14965986396,
+    "duration": 914.2857142857142
+  },
+  "snd_weapon_63_rel.mp3": {
+    "start": 393768.4353741497,
+    "duration": 914.2857142857142
+  },
+  "snd_weapon_64.mp3": {
+    "start": 395682.72108843544,
+    "duration": 1750.204081632653
+  },
+  "snd_weapon_64_rel.mp3": {
+    "start": 398432.9251700681,
+    "duration": 2481.6326530612246
+  },
+  "snd_weapon_65.mp3": {
+    "start": 401914.55782312935,
+    "duration": 496.32653061224494
+  },
+  "snd_weapon_65_rel.mp3": {
+    "start": 403410.8843537416,
+    "duration": 783.6734693877551
+  },
+  "snd_weapon_66.mp3": {
+    "start": 405194.55782312935,
+    "duration": 2063.673469387755
+  },
+  "snd_weapon_66_rel.mp3": {
+    "start": 408258.2312925171,
+    "duration": 2716.7346938775513
+  },
+  "snd_weapon_67.mp3": {
+    "start": 411974.9659863947,
+    "duration": 2324.8979591836733
+  },
+  "snd_weapon_67_rel.mp3": {
+    "start": 415299.86394557834,
+    "duration": 3186.9387755102043
+  },
+  "snd_weapon_69.mp3": {
+    "start": 419486.8027210885,
+    "duration": 862.0408163265306
+  },
+  "snd_weapon_69_rel.mp3": {
+    "start": 421348.843537415,
+    "duration": 1392.9931972789116
+  },
+  "snd_weapon_6_rel.mp3": {
+    "start": 423741.83673469396,
+    "duration": 2063.673469387755
+  },
+  "snd_weapon_71.mp3": {
+    "start": 426805.5102040817,
+    "duration": 1854.6938775510205
+  },
+  "snd_weapon_72.mp3": {
+    "start": 429660.2040816327,
+    "duration": 1227.7551020408164
+  },
+  "snd_weapon_73.mp3": {
+    "start": 431887.95918367355,
+    "duration": 1854.6938775510205
+  },
+  "snd_weapon_74.mp3": {
+    "start": 434742.65306122456,
+    "duration": 1854.6938775510205
+  },
+  "snd_weapon_75.mp3": {
+    "start": 437597.34693877556,
+    "duration": 548.5714285714286
+  },
+  "snd_weapon_76.mp3": {
+    "start": 439145.918367347,
+    "duration": 417.9591836734694
+  },
+  "snd_weapon_77.mp3": {
+    "start": 440563.8775510205,
+    "duration": 1175.5102040816328
+  },
+  "snd_weapon_78.mp3": {
+    "start": 442739.3877551021,
+    "duration": 783.6734693877551
+  },
+  "snd_weapon_79_rel.mp3": {
+    "start": 444523.0612244899,
+    "duration": 4493.061224489796
+  },
+  "snd_weapon_81.mp3": {
+    "start": 450016.1224489797,
+    "duration": 992.6530612244899
+  },
+  "snd_weapon_81_rel.mp3": {
+    "start": 452008.7755102042,
+    "duration": 548.5714285714286
+  },
+  "snd_weapon_82.mp3": {
+    "start": 453557.3469387756,
+    "duration": 757.5510204081633
+  },
+  "snd_weapon_82_rel.mp3": {
+    "start": 455314.8979591838,
+    "duration": 2507.7551020408164
+  },
+  "snd_weapon_83.mp3": {
+    "start": 458822.6530612246,
+    "duration": 1175.5102040816328
+  },
+  "snd_weapon_84.mp3": {
+    "start": 460998.16326530627,
+    "duration": 757.5510204081633
+  },
+  "snd_weapon_85.mp3": {
+    "start": 462755.71428571444,
+    "duration": 2089.795918367347
+  },
+  "snd_weapon_91.mp3": {
+    "start": 465845.5102040818,
+    "duration": 444.0816326530612
+  },
+  "snd_weapon_91_rel.mp3": {
+    "start": 467289.59183673485,
+    "duration": 548.5714285714286
+  },
+  "snd_weapon_92.mp3": {
+    "start": 468838.16326530627,
+    "duration": 287.3469387755102
+  },
+  "snd_weapon_92_rel.mp3": {
+    "start": 470125.5102040818,
+    "duration": 548.5714285714286
+  },
+  "snd_weapon_93.mp3": {
+    "start": 471674.0816326532,
+    "duration": 835.9183673469388
+  },
+  "snd_weapon_94.mp3": {
+    "start": 473510.0000000001,
+    "duration": 1244.0816326530612
+  },
+  "snd_weapon_94_rel.mp3": {
+    "start": 475754.0816326532,
+    "duration": 1500.0
+  },
+  "snd_weapon_sound_0.mp3": {
+    "start": 478254.0816326532,
+    "duration": 1750.204081632653
+  },
+  "snd_weapon_sound_1.mp3": {
+    "start": 481004.28571428586,
+    "duration": 1750.204081632653
+  },
+  "snd_weapon_sound_2.mp3": {
+    "start": 483754.4897959185,
+    "duration": 1697.9591836734694
+  },
+  "snd_weapon_sound_3.mp3": {
+    "start": 486452.448979592,
+    "duration": 1854.6938775510205
+  },
+  "snd_weapon_sound_4.mp3": {
+    "start": 489307.142857143,
+    "duration": 1750.204081632653
+  }
+}

@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>ТДП4: Проект Тьми</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="app">
+  <canvas id="gameCanvas"></canvas>
+
+  <!-- LOBBY OVERLAY -->
+  <div id="lobbyOverlay" class="overlay active">
+    <div class="lobby-card">
+      <div class="lobby-header">
+        <div class="logo-block">
+          <div class="logo-badge">TDP4</div>
+          <div>
+            <h1>ТДП4: ПРОЕКТ ТЬМИ</h1>
+            <div class="subtitle">TEAM BATTLE • v2.1 EDITION</div>
+          </div>
+        </div>
+
+        <!-- Player Rank Star + EXP Bar + Coins + Shop Button -->
+        <div class="lobby-profile-bar">
+          <div class="profile-rank-box" id="lobbyRankBox">
+            <div id="lobbyStarSlot" class="star-slot"></div>
+            <div class="rank-meta">
+              <div class="rank-title-row">
+                <span id="lobbyRankTitle" class="rank-name">Рекрут</span>
+                <span id="lobbyExpText" class="exp-text">0 / 120 EXP</span>
+              </div>
+              <div class="exp-track"><div id="lobbyExpBar" class="exp-fill" style="width:0%"></div></div>
+            </div>
+          </div>
+          <div class="coins-pill" title="Монети">
+            <span class="coin-dot">🪙</span>
+            <span id="lobbyCoins">1500</span>
+          </div>
+          <button id="btnOpenShop" class="shop-open-btn">🛒 МАГАЗИН <span class="shop-cnt">70</span></button>
+          <button id="btnLobbyMute" class="icon-btn" title="Звук">🔊</button>
+        </div>
+      </div>
+
+      <div class="lobby-body">
+        <!-- Left: Hero Preview & Race/Skin -->
+        <div class="lobby-col hero-col">
+          <div class="section-label">ПЕРСОНАЖ І РАСА</div>
+          <div class="hero-preview-box">
+            <canvas id="heroPreviewCanvas" width="160" height="170"></canvas>
+            <div id="heroRaceStats" class="hero-race-tag">ЛЮДИНА • Скін #1</div>
+          </div>
+          <div class="pill-row" id="raceSelector">
+            <button class="pill active" data-race="race1">Людина</button>
+            <button class="pill" data-race="race2">Кіборг</button>
+            <button class="pill" data-race="race3">Мутант</button>
+          </div>
+          <div class="skin-row" id="skinSelector"></div>
+        </div>
+
+        <!-- Middle: Map & Mode -->
+        <div class="lobby-col map-col">
+          <div class="section-label">КАРТА</div>
+          <div class="map-cards" id="mapSelector">
+            <button class="map-card active" data-map="corridor">
+              <div class="map-thumb" style="background-image:url('assets/maps/corridor_art.webp')"></div>
+              <div class="map-info">
+                <span class="map-name">Коридор</span>
+                <span class="map-meta">3724×586 • 1 ярус • Класика CTF</span>
+              </div>
+            </button>
+            <button class="map-card" data-map="corridor2">
+              <div class="map-thumb" style="background-image:url('assets/maps/corridor2_art.webp')"></div>
+              <div class="map-info">
+                <span class="map-name">Коридор 2</span>
+                <span class="map-meta">3724×779 • 3 яруси • Симетрична</span>
+              </div>
+            </button>
+          </div>
+
+          <div class="section-label" style="margin-top:8px">РЕЖИМ ГРИ</div>
+          <div class="mode-grid" id="modeSelector">
+            <button class="mode-btn active" data-mode="ctf">
+              <span class="m-title">🏴 Захоплення прапора</span>
+              <span class="m-sub">CTF • +120 монет за прапор</span>
+            </button>
+            <button class="mode-btn" data-mode="tdm">
+              <span class="m-title">⚔️ Командний бій</span>
+              <span class="m-sub">TDM • 25 вбивств</span>
+            </button>
+            <button class="mode-btn" data-mode="dm">
+              <span class="m-title">💀 Кожен за себе</span>
+              <span class="m-sub">DM • 20 вбивств</span>
+            </button>
+            <button class="mode-btn" data-mode="gauntlet">
+              <span class="m-title">🔫 Гонка озброєнь</span>
+              <span class="m-sub">Gauntlet • 8 зброй</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Right: Team, Bots & Launch -->
+        <div class="lobby-col launch-col">
+          <div class="section-label">КОМАНДА ТА БОТИ</div>
+          <div class="pill-row" id="teamSelector">
+            <button class="pill team-red active" data-team="1">Червоні</button>
+            <button class="pill team-blue" data-team="2">Сині</button>
+          </div>
+          <div class="pill-row" id="botsSelector" style="margin-top:6px">
+            <button class="pill active" data-bots="3">3 vs 3</button>
+            <button class="pill" data-bots="4">4 vs 4</button>
+          </div>
+
+          <div class="controls-hint">
+            <div class="ch-title">КЕРУВАННЯ ТА ПРОГРЕС</div>
+            <div>• Лівий стік: рух + автоповорот, вниз = повзти</div>
+            <div>• Кнопка вогню: стрільба + приціл 360°</div>
+            <div>• Перемагай у боях — купуй усі 70 зброй!</div>
+          </div>
+
+          <button id="btnPlay" class="play-btn">В БІЙ!</button>
+          <div id="loadStatus" class="load-status">Завантаження ресурсів...</div>
+          <div id="webApkBar" class="web-apk-bar hidden">
+            <a href="./TDP4-Darkness-Project.apk" download="TDP4-Darkness-Project.apk" class="apk-dl-btn">📱 Скачати APK (Android) • v2.1.0</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- FULL WEAPON SHOP OVERLAY (ALL 70 TDP4 WEAPONS) -->
+  <div id="shopOverlay" class="overlay">
+    <div class="shop-card">
+      <div class="shop-header">
+        <div class="shop-title-blk">
+          <h2>🛒 МАГАЗИН ЗБРОЇ TDP4</h2>
+          <span class="shop-sub">Усі 70 оригінальних зброй • Заробляй монети й рівень у боях</span>
+        </div>
+        <div class="shop-header-right">
+          <div class="shop-rank-pill">
+            <span id="shopStarSlot" class="star-slot-sm"></span>
+            <span id="shopLvlLabel">Рівень 1</span>
+          </div>
+          <div class="coins-pill">
+            <span class="coin-dot">🪙</span>
+            <span id="shopCoins">1500</span>
+          </div>
+          <button id="btnCloseShop" class="pill shop-close-btn">✕ ЗАКРИТИ</button>
+        </div>
+      </div>
+
+      <div id="shopTabs" class="shop-tabs"></div>
+      <div id="shopGrid" class="shop-grid"></div>
+
+      <div class="shop-loadout-bar">
+        <div class="slb-label">СПОРЯДЖЕННЯ (СЛОТИ 1–6):</div>
+        <div id="shopLoadoutSlots" class="slb-slots"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- IN-GAME HUD -->
+  <div id="hud" class="hidden">
+    <!-- Top Center Scoreboard -->
+    <div class="hud-top">
+      <div class="score-pill red">
+        <span class="team-dot red"></span>
+        <span id="scoreRed">0</span>
+      </div>
+      <div class="match-center">
+        <div id="hudMode" class="hud-mode">CTF • КОРИДОР</div>
+        <div id="hudTimer" class="hud-timer">05:00</div>
+      </div>
+      <div class="score-pill blue">
+        <span id="scoreBlue">0</span>
+        <span class="team-dot blue"></span>
+      </div>
+    </div>
+
+    <!-- Top Left: Player Rank Star, HP, Coins & KDA -->
+    <div class="hud-player">
+      <div class="hud-rank-row">
+        <div id="hudStarSlot" class="star-slot-sm"></div>
+        <div class="hud-hp-col">
+          <div class="bar-row">
+            <span class="bar-lbl">HP</span>
+            <div class="bar-track"><div id="hpBar" class="bar-fill hp" style="width:100%"></div></div>
+            <span id="hpVal" class="bar-num">100</span>
+          </div>
+          <div class="stats-mini">
+            <span id="hudKda">K: 0 / D: 0</span>
+            <span id="hudCoins" class="hud-coins">🪙 1500</span>
+            <span id="hudFps">60 FPS</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Top Right: Controls & Killfeed -->
+    <div class="hud-topright">
+      <div class="hud-btns">
+        <button id="btnHudMute" class="hud-mini-btn">🔊</button>
+        <button id="btnHudMenu" class="hud-mini-btn">☰</button>
+      </div>
+      <div id="killFeed" class="kill-feed"></div>
+    </div>
+
+    <!-- Center Event Banner (CTF / Combo / Respawn) & Live Level-Up Toast -->
+    <div id="eventBanner" class="event-banner hidden"></div>
+    <div id="levelUpBanner" class="levelup-banner hidden"></div>
+    <div id="respawnOverlay" class="respawn-overlay hidden">
+      <div class="respawn-title">ВАС ЗНИЩЕНО</div>
+      <div id="respawnTimer" class="respawn-sub">Відродження через 5.0 с...</div>
+    </div>
+
+    <!-- Bottom Center: Weapon Slots & Ammo -->
+    <div class="weapon-dock">
+      <div id="ammoHud" class="ammo-hud">
+        <span id="wpnNameHud">Glock 18</span>
+        <span id="ammoCountHud">17 / 17</span>
+      </div>
+      <div id="weaponSlots" class="weapon-slots"></div>
+    </div>
+
+    <!-- MOBILE TOUCH CONTROLS -->
+    <div id="touchLayer">
+      <!-- Mid-Left: Circular Backpack / Shop Button -->
+      <button id="btnBackpack" class="touch-btn backpack-btn" title="Магазин / Спорядження">
+        <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M9 6V4a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2"/>
+          <rect x="5" y="6" width="14" height="15" rx="3"/>
+          <path d="M5 12h14"/>
+          <rect x="9" y="14" width="6" height="4" rx="1"/>
+        </svg>
+      </button>
+
+      <!-- Bottom-Left: Sleek 4-Direction Circular Joystick -->
+      <div id="moveZone" class="stick-zone left">
+        <div id="moveBase" class="stick-base dpad-stick">
+          <span class="dir-arrow up">▲</span>
+          <span class="dir-arrow down">▼</span>
+          <span class="dir-arrow left">◀</span>
+          <span class="dir-arrow right">▶</span>
+          <div id="moveKnob" class="stick-knob"></div>
+        </div>
+      </div>
+
+      <!-- Bottom-Right: Large Glowing Gold FIRE Button (Tap/Hold + Drag-to-Aim) -->
+      <div id="aimZone" class="fire-zone right">
+        <div id="aimBase" class="fire-btn-ring">
+          <div id="aimKnob" class="fire-btn-inner">
+            <svg viewBox="0 0 36 36" width="40" height="40" fill="currentColor">
+              <g transform="rotate(-45 18 18)">
+                <path d="M12 13h11c4.5 0 8 2.2 8 5s-3.5 5-8 5H12V13z"/>
+                <rect x="7" y="13" width="3.5" height="10" rx="1"/>
+                <rect x="4" y="14" width="2" height="8" rx="0.8"/>
+              </g>
+            </svg>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right Action Cluster Arc above Fire Button -->
+      <button id="btnJump" class="touch-btn jump-btn" title="Стрибок">
+        <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="6 13 12 7 18 13"/>
+          <polyline points="6 19 12 13 18 19"/>
+        </svg>
+      </button>
+      <button id="btnReload" class="touch-btn reload-btn" title="Перезарядка">
+        <svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 12a9 9 0 1 1-2.64-6.36"/>
+          <polyline points="21 3 21 9 15 9"/>
+        </svg>
+      </button>
+      <button id="btnGrenade" class="touch-btn grenade-btn" title="Граната">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M10 3h4v3h-4z"/>
+          <path d="M14 4h3a2 2 0 0 1 2 2v2"/>
+          <ellipse cx="12" cy="14" rx="6" ry="7"/>
+          <line x1="6.5" y1="12" x2="17.5" y2="12"/>
+          <line x1="6.5" y1="16" x2="17.5" y2="16"/>
+          <line x1="12" y1="7" x2="12" y2="21"/>
+        </svg>
+        <span id="grenadeCount" class="badge-count">3</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- MATCH END OVERLAY -->
+  <div id="matchEndOverlay" class="overlay">
+    <div class="end-card">
+      <h2 id="endTitle">ПЕРЕМОГА!</h2>
+      <div id="endScore" class="end-score">3 : 1</div>
+      <div id="endRewards" class="end-rewards"></div>
+      <div id="endTable" class="end-table"></div>
+      <div class="end-actions">
+        <button id="btnEndShop" class="shop-open-btn" style="padding:10px 20px;font-size:13px">🛒 МАГАЗИН</button>
+        <button id="btnRematch" class="play-btn" style="width:auto;padding:10px 28px">РЕВАНШ</button>
+        <button id="btnBackLobby" class="pill" style="padding:10px 22px;font-size:14px">В ЛОБІ</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="js/audio.js"></script>
+<script src="js/weapons.js"></script>
+<script src="js/progression.js"></script>
+<script src="js/physics.js"></script>
+<script src="js/renderer.js"></script>
+<script src="js/game.js"></script>
+</body>
+</html>
