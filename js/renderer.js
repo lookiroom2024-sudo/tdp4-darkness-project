@@ -128,22 +128,30 @@ class TDP4Renderer {
   }
 
   // Exact Y offset so composite sprite bottom touches unit.halfH (the floor/shadow line) for all 3 races & stances
+  get FLOOR_VISUAL_DROP() { return 6; }
+  // Prone body art sits ~2-3 px higher relative to its lowest pixel than boots do, so lying stances drop a bit more
+  get FLOOR_VISUAL_DROP_PRONE() { return 9; }
+
   getStanceYOff(race, stance) {
     const r = race || 'race1';
+    // v2.4: the painted walkway surface sits ~6 world px BELOW the collision floor line
+    // (2.5D perspective depth), so every grounded stance is lowered by FLOOR_VISUAL_DROP.
+    const isProneStance = stance === 'crawl' || stance === 'crawlwalk';
+    const drop = (stance === 'jump') ? 0 : (isProneStance ? this.FLOOR_VISUAL_DROP_PRONE : this.FLOOR_VISUAL_DROP);
     if (stance === 'crawl') {
-      return r === 'race3' ? 12.8 : (r === 'race2' ? 13.0 : 13.7);
+      return (r === 'race3' ? 12.8 : (r === 'race2' ? 13.0 : 13.7)) + drop;
     }
     if (stance === 'crawlwalk') {
-      return r === 'race3' ? 9.0 : (r === 'race2' ? 11.5 : 12.0);
+      return (r === 'race3' ? 9.0 : (r === 'race2' ? 11.5 : 12.0)) + drop;
     }
     if (stance === 'crouch') {
-      return r === 'race3' ? 4.5 : -0.5;
+      return (r === 'race3' ? 4.5 : -0.5) + drop;
     }
     if (stance === 'crouchwalk') {
-      return r === 'race3' ? 3.5 : -0.5;
+      return (r === 'race3' ? 3.5 : -0.5) + drop;
     }
     // stay / walk / jump (halfH = 17)
-    return r === 'race3' ? -3.0 : -6.2;
+    return (r === 'race3' ? -3.0 : -6.2) + drop;
   }
 
   // Exact shoulder position in unit-local coordinates (used by weapon render, laser sight, and bullet muzzle!)
@@ -501,7 +509,7 @@ class TDP4Renderer {
       if (u.onGround) {
         ctx.fillStyle = 'rgba(0,0,0,0.36)';
         ctx.beginPath();
-        ctx.ellipse(0, u.halfH + 1, isProne ? 17 : 11, 3.2, 0, 0, Math.PI * 2);
+        ctx.ellipse(0, u.halfH + 1 + (isProne ? this.FLOOR_VISUAL_DROP_PRONE : this.FLOOR_VISUAL_DROP), isProne ? 17 : 11, 3.2, 0, 0, Math.PI * 2);
         ctx.fill();
       }
 

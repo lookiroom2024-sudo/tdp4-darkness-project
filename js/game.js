@@ -149,7 +149,7 @@ class TDP4Game {
       canvasTouchId: null, canvasX: 0, canvasY: 0,
       canvasStartX: 0, canvasStartY: 0, canvasActive: false,
       scoutX: 0, scoutY: 0, lastTouchAimMs: 0,
-      jumpPressed: false, crouchToggle: false
+      jumpPressed: false, crouchToggle: false, proneToggle: false
     };
 
     // Timing & FPS telemetry
@@ -767,6 +767,19 @@ class TDP4Game {
       });
     }
 
+    // v2.4: Right-side "Лежати" (Prone) toggle button
+    const btnProne = document.getElementById('btnProne');
+    if (btnProne) {
+      const proneDown = (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        this.audio.unlock();
+        this.setProneToggle(!this.touch.proneToggle);
+      };
+      btnProne.addEventListener('pointerdown', proneDown);
+      btnProne.addEventListener('touchstart', (e) => { e.stopPropagation(); }, { passive: true });
+    }
+
     const btnCrouch = document.getElementById('btnCrouch');
     if (btnCrouch) {
       btnCrouch.addEventListener('pointerdown', (e) => {
@@ -1081,8 +1094,23 @@ class TDP4Game {
     }
   }
 
+  setProneToggle(on) {
+    this.touch.proneToggle = !!on;
+    const btnProne = document.getElementById('btnProne');
+    if (btnProne) btnProne.classList.toggle('active', !!on);
+  }
+
   tryJump(u) {
     if (!u || !u.alive) return;
+    // v2.4: Jump cancels prone (button toggle + joystick-down hold) unless a low ceiling blocks standing
+    if (u.isPlayer && (this.touch.proneToggle || this.proneStickLatched)) {
+      const feetY0 = u.y + u.halfH;
+      if (this.phys.hasHeadroom(u.x, feetY0, 17, u.halfW)) {
+        this.setProneToggle(false);
+        this.proneStickLatched = false;
+        this.proneStickReleased = true; // joystick must return up before it can re-prone
+      }
+    }
     if ((u.onGround || u.coyoteTimer > 0) && u.jumpCd <= 0) {
       const feetY = u.y + u.halfH;
       // Block jumping if directly under a low ceiling/partition without standing headroom
@@ -1530,8 +1558,13 @@ class TDP4Game {
 
         const keyDown = !!(this.keys['KeyS'] || this.keys['ArrowDown']);
         const keyCrawl = !!(this.keys['KeyC'] || this.keys['ControlLeft']);
-        wantCrawl = keyCrawl || this.touch.moveY > 0.74;
-        wantCrouch = !wantCrawl && (keyDown || this.touch.crouchToggle || this.touch.moveY > 0.40);
+        // v2.4: pulling the left joystick clearly DOWN = prone/crawl (matches the lying-soldier icon at the bottom)
+        const stickDown = this.touch.moveY > 0.50;
+        if (!stickDown && this.touch.moveY < 0.35) { this.proneStickReleased = false; this.proneStickLatched = false; }
+        if (stickDown && !this.proneStickReleased) this.proneStickLatched = true;
+        const stickProne = this.proneStickLatched && !this.proneStickReleased && this.touch.moveY > 0.35;
+        wantCrawl = keyCrawl || !!this.touch.proneToggle || stickProne;
+        wantCrouch = !wantCrawl && (keyDown || this.touch.crouchToggle);
 
         // Aiming: right twin-stick > desktop mouse > left joystick auto-facing!
         if (this.touch.aimActive) {

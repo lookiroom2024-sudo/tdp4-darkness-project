@@ -458,8 +458,10 @@ html, body, #app {
   pointer-events: none;
   text-shadow: 0 1px 3px rgba(0,0,0,0.65);
 }
-.dir-arrow.up { top: 9px; left: 50%; transform: translateX(-50%); }
-.dir-arrow.down { bottom: 9px; left: 50%; transform: translateX(-50%); }
+.dir-arrow.up { top: 7px; left: 50%; transform: translateX(-50%); }
+.dir-arrow.down { bottom: 7px; left: 50%; transform: translateX(-50%); }
+.dir-arrow.dir-icon { display: flex; align-items: center; justify-content: center; color: rgba(255, 255, 255, 0.92); }
+.dir-arrow.dir-icon svg { display: block; filter: drop-shadow(0 1px 2px rgba(0,0,0,0.7)); }
 .dir-arrow.left { left: 10px; top: 50%; transform: translateY(-50%); }
 .dir-arrow.right { right: 10px; top: 50%; transform: translateY(-50%); }
 
@@ -562,6 +564,19 @@ html, body, #app {
   width: 52px;
   height: 52px;
 }
+.prone-btn {
+  right: max(96px, env(safe-area-inset-right, 96px));
+  bottom: 140px;
+  width: 52px;
+  height: 52px;
+}
+.prone-btn.active, .prone-btn.active:active {
+  background: rgba(245, 166, 35, 0.42);
+  border-color: #fde047;
+  color: #fde047;
+  box-shadow: 0 0 18px rgba(253, 224, 71, 0.85), 0 0 6px rgba(245, 166, 35, 0.9), inset 0 0 12px rgba(253, 224, 71, 0.35);
+  transform: none;
+}
 .grenade-btn {
   right: max(92px, env(safe-area-inset-right, 92px));
   bottom: 204px;
@@ -635,6 +650,9 @@ html, body, #app {
   .jump-btn { bottom: 118px; width: 48px; height: 48px; }
   .reload-btn { bottom: 178px; width: 44px; height: 44px; }
   .grenade-btn { right: max(80px, env(safe-area-inset-right, 80px)); bottom: 168px; width: 44px; height: 44px; }
+  .prone-btn { right: max(82px, env(safe-area-inset-right, 82px)); bottom: 114px; width: 44px; height: 44px; }
+  .dir-arrow.up svg { width: 16px; height: 16px; }
+  .dir-arrow.down svg { width: 22px; height: 11px; }
 }
 
 /* === v2.0 SHOP, PROFILE, RANK STARS & REWARDS === */
