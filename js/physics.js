@@ -13,7 +13,7 @@ const TDP4_PHYS = {
   CRAWL_SPEED: 60,           // px/s (fast usable crawl under Corridor hanging wall)
   PLAYER_GRAVITY: 780,       // px/s^2 rising
   FALL_MULT: 1.22,            // faster, crisp descent
-  JUMP_VY: -436,              // px/s -> peak ~114 px
+  JUMP_VY: -452,              // px/s -> peak ~114 px
   JUMP_CUT: 0.56,             // variable jump: early release cuts upward velocity
   GROUND_ACCEL_TIME: 0.11,    // s to reach max speed
   GROUND_DECEL_TIME: 0.09,    // s to stop

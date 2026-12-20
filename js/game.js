@@ -136,7 +136,8 @@ class TDP4Game {
     this.dmgNums = [];
     this.scoreRed = 0;
     this.scoreBlue = 0;
-    this.matchTimeLeft = 300; // 5:00
+    this.matchTimeLeft = 300;
+    this.simTimeMs = 0; // 5:00
     this.bannerTimer = 0;
     this.killFeed = [];
 
@@ -956,7 +957,7 @@ class TDP4Game {
     let pool = spawns;
     if (this.mode === 'ctf' || this.mode === 'tdm') {
       // Team bases: Red on the Red (left) side x < 1200, Blue on the Blue (right) side x > 2500
-      let teamSpawns = spawns.filter(s => u.team === 1 ? s.x < 1200 : s.x > 2500);
+      let teamSpawns = spawns.filter(s => u.team === 1 ? s.x < this.map.width * 0.38 : s.x > this.map.width * 0.62);
       if (!teamSpawns.length) teamSpawns = spawns.filter(s => u.team === 1 ? s.x < midX : s.x >= midX);
       if (teamSpawns.length) pool = teamSpawns;
     }
@@ -1485,6 +1486,7 @@ class TDP4Game {
 
   stepPhysics(dt) {
     const dtMs = dt * 1000;
+    this.simTimeMs = (this.simTimeMs || 0) + dtMs;
 
     // Snapshot previous positions BEFORE this fixed 1/30 s physics step for silky 120Hz interpolation
     for (let i = 0; i < this.units.length; i++) {
@@ -2053,6 +2055,16 @@ class TDP4Game {
 
     const dxGoal = (u.aiGoalX || u.x) - u.x;
     let moveDir = Math.abs(dxGoal) > 22 ? Math.sign(dxGoal) : 0;
+    // Vertical-tier alignment: if directly above/below goal on a multi-tier map (Hangar/SpaceLab/Arena),
+    // walk toward the side balconies/ramps instead of standing still under/over the flag!
+    const _ef = this.flags && this.flags.find(f => f.team !== u.team && f.state !== 'carried');
+    const _goalY = targetEnemy ? targetEnemy.y : (_ef ? _ef.y : u.y);
+    if (moveDir === 0 && Math.abs(_goalY - u.y) > 55) {
+      if (!u.aiVertDir || Math.random() < 0.02) {
+        u.aiVertDir = (u.x < this.map.width * 0.5) ? -1 : 1;
+      }
+      moveDir = u.aiVertDir;
+    }
 
     // Active detour override (when backing up for a jump run-up or leaving a dead-end wall)
     if (u.aiDetourTimer > 0 && u.aiDetourDir) {
@@ -2112,6 +2124,72 @@ class TDP4Game {
           u.aiJumpCd = 620;
         }
       }
+    } else if (mapId === 'hangar' && moveDir !== 0 && u.onGround) {
+      // Hangar (1136x862): vertical 4-tier yellow steel crane/gantry arena!
+      const goalY = (targetEnemy ? targetEnemy.y : ((this.flags && this.flags.find(f => f.team !== u.team && f.state !== 'carried')) ? this.flags.find(f => f.team !== u.team && f.state !== 'carried').y : 320));
+      const wantUp = goalY < feetY - 55;
+      if (!crawl && u.aiJumpCd <= 0 && u.jumpCd <= 0) {
+        // Pit -> gantry bases (x=286..411, x=718..844)
+        if (feetY > 755 && ((moveDir < 0 && u.x < 455 && u.x > 395) || (moveDir > 0 && u.x > 675 && u.x < 735))) {
+          this.tryJump(u); u.aiJumpCd = 580;
+        }
+        // Gantry bases -> low side balconies (x<185, x>936)
+        else if (feetY > 690 && feetY <= 755 && wantUp && ((moveDir < 0 && u.x < 325 && u.x > 240) || (moveDir > 0 && u.x > 800 && u.x < 890))) {
+          this.tryJump(u); u.aiJumpCd = 580;
+        }
+        // Low side balconies -> lower sloped yellow gantry (y=550 left .. y=499 right)
+        else if (feetY > 590 && feetY <= 645 && ((moveDir > 0 && u.x > 135 && u.x < 205) || (moveDir < 0 && u.x > 920 && u.x < 995))) {
+          this.tryJump(u); u.aiJumpCd = 580;
+        }
+        // Lower sloped yellow gantry -> mid side balconies (easier from right end y=499 -> 437)
+        else if (feetY > 480 && feetY <= 575 && wantUp && ((moveDir > 0 && u.x > 775 && u.x < 855) || (moveDir < 0 && u.x > 265 && u.x < 335))) {
+          this.tryJump(u); u.aiJumpCd = 580;
+        }
+        // Mid side balconies -> UPPER yellow steel gantry bridge (y=325)!
+        else if (feetY > 395 && feetY <= 460 && ((moveDir > 0 && u.x > 130 && u.x < 210) || (moveDir < 0 && u.x > 910 && u.x < 995))) {
+          this.tryJump(u); u.aiJumpCd = 580;
+        }
+        // Upper yellow gantry -> high balconies
+        else if (feetY > 300 && feetY <= 355 && wantUp && ((moveDir < 0 && u.x > 255 && u.x < 315) || (moveDir > 0 && u.x > 805 && u.x < 865))) {
+          this.tryJump(u); u.aiJumpCd = 580;
+        }
+      }
+    } else if (mapId === 'space_lab3' && moveDir !== 0 && u.onGround) {
+      // Space Lab (2527x1079): underground tunnel + surface dome & tower
+      // Dome wing catwalks (left x=730..900, right x=1315..1495): walk off the open outer end if blocked by dome wall!
+      if (feetY < 455 && u.x > 730 && u.x < 905 && moveDir > 0) {
+        u.aiDetourDir = -1; u.aiDetourTimer = Math.max(u.aiDetourTimer, 1400); moveDir = -1;
+      } else if (feetY < 455 && u.x > 1305 && u.x < 1495 && moveDir < 0) {
+        u.aiDetourDir = 1; u.aiDetourTimer = Math.max(u.aiDetourTimer, 1400); moveDir = 1;
+      }
+      if (!crawl && u.aiJumpCd <= 0 && u.jumpCd <= 0) {
+        // Tunnel low barriers & catwalk climb jumps
+        if (feetY > 820 && ((u.x > 540 && u.x < 860) || (u.x > 1500 && u.x < 1820) || (u.x > 1180 && u.x < 1500))) {
+          this.tryJump(u); u.aiJumpCd = 600;
+        }
+        // Surface dome lips & right control tower steps
+        else if (feetY > 460 && feetY <= 660 && ((u.x > 750 && u.x < 880) || (u.x > 1380 && u.x < 1520) || (u.x > 1780 && u.x < 1940))) {
+          this.tryJump(u); u.aiJumpCd = 600;
+        }
+      }
+    } else if (mapId === 'arena' && moveDir !== 0 && u.onGround) {
+      // Arena (1816x843): 3-tier symmetrical night-city arena
+      const goalY = (targetEnemy ? targetEnemy.y : ((this.flags && this.flags.find(f => f.team !== u.team && f.state !== 'carried')) ? this.flags.find(f => f.team !== u.team && f.state !== 'carried').y : 290));
+      const wantUp = goalY < feetY - 60;
+      if (!crawl && u.aiJumpCd <= 0 && u.jumpCd <= 0) {
+        // Bottom pit central cover block (x=876..929)
+        if (feetY > 620 && ((moveDir > 0 && u.x > 830 && u.x < 878) || (moveDir < 0 && u.x > 927 && u.x < 975))) {
+          this.tryJump(u); u.aiJumpCd = 600;
+        }
+        // Middle deck symmetric cover blocks (x=550..599, x=1182..1231)
+        else if (feetY > 445 && feetY <= 510 && ((moveDir > 0 && ((u.x > 505 && u.x < 552) || (u.x > 1138 && u.x < 1184))) || (moveDir < 0 && ((u.x > 597 && u.x < 644) || (u.x > 1229 && u.x < 1276))))) {
+          this.tryJump(u); u.aiJumpCd = 600;
+        }
+        // Side ledges -> upper Red/Blue Flag platforms (y=296)
+        else if (feetY > 445 && feetY <= 510 && wantUp && ((u.x > 220 && u.x < 345) || (u.x > 1430 && u.x < 1555))) {
+          this.tryJump(u); u.aiJumpCd = 600;
+        }
+      }
     }
 
     // Generic low-clearance crawl-under & jumpable-step detection
@@ -2166,7 +2244,7 @@ class TDP4Game {
         // Crouch-peek / strafe-peek behind cover for 0.6-1.2 s instead of standing still in the open!
         if (u.aiCrouchTimer <= 0) u.aiCrouchTimer = 600 + Math.random() * 600;
         if (u.onGround && u.aiCrouchTimer > 0) crouch = true;
-        const phase = Math.floor(performance.now() / 550) % 3;
+        const phase = Math.floor((this.simTimeMs || 0) / 550) % 3;
         if (u.aiTactic === 'hold') moveDir = phase === 0 ? -Math.sign(targetEnemy.x - u.x) : 0;
         else moveDir = phase === 0 ? Math.sign(targetEnemy.x - u.x) : (phase === 1 ? 0 : -Math.sign(targetEnemy.x - u.x));
       } else if (!u.carryingFlag && targetEnemy && u.aiTactic === 'strafe') {
@@ -2183,27 +2261,27 @@ class TDP4Game {
 
     // 4. Universal Anti-Stuck Detector (0.9 s window, NEVER resets prematurely — 0 stuck bots!)
     if (u.aiCheckX === undefined) { u.aiCheckX = u.x; u.aiCheckTimer = 0; u.aiStuckCount = 0; }
-    const intentionallyStill = (u.aiTactic === 'hold' && !!targetEnemy && moveDir === 0);
-    if (moveDir !== 0 && !intentionallyStill) {
+    const intentionallyStill = ((u.aiTactic === 'hold' || u.aiTactic === 'peek') && !!targetEnemy && moveDir === 0);
+    if (!intentionallyStill) {
       u.aiCheckTimer += dtMs;
-      if (u.aiCheckTimer >= 900) {
+      if (u.aiCheckTimer >= 750) {
         if (Math.abs(u.x - u.aiCheckX) < 10) {
           u.aiStuckCount = (u.aiStuckCount || 0) + 1;
-          if (this.phys.canCrawlUnder(u.x, feetY, u.halfW, moveDir)) {
+          if (!u.crawling && u.aiStuckCount === 1 && this.phys.canCrawlUnder(u.x, feetY, u.halfW, moveDir)) {
             crawl = true;
             u.aiCrawlTimer = 1100;
-          } else if (u.onGround && u.aiStuckCount % 2 === 1 && this.phys.hasHeadroom(u.x, feetY, 30, u.halfW)) {
-            // Try a clean jump over obstacle
-            this.tryJump(u);
-            u.aiJumpCd = 550;
           } else {
-            // Reverse briefly for a jump run-up or walk off the open side of a platform!
-            u.aiDetourDir = -moveDir;
-            u.aiDetourTimer = 1000 + Math.random() * 400;
+            if (u.onGround && u.aiStuckCount === 1 && this.phys.hasHeadroom(u.x, feetY, 30, u.halfW)) {
+              this.tryJump(u);
+              u.aiJumpCd = 550;
+            }
+            // Always reverse out of dead-ends / tall walls so no bot ever lingers > 2 s!
+            u.aiDetourDir = moveDir !== 0 ? -moveDir : (u.x < this.map.width * 0.5 ? 1 : -1);
+            u.aiDetourTimer = 1500 + Math.random() * 500;
             moveDir = u.aiDetourDir;
             // Also nudge goal if repeating stuck
             if (u.aiStuckCount >= 3) {
-              u.aiGoalX = Math.max(220, Math.min(this.map.width - 220, u.x + u.aiDetourDir * 420));
+              u.aiGoalX = Math.max(120, Math.min(this.map.width - 120, u.x + u.aiDetourDir * Math.min(420, this.map.width * 0.42)));
               u.aiStuckCount = 0;
             }
           }

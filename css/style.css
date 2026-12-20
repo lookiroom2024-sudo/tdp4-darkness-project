@@ -152,7 +152,7 @@ html, body, #app {
 }
 .skin-btn.active { background: #d97706; border-color: #fbbf24; color: #fff; }
 
-.map-cards { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.map-cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
 .map-card {
   background: #18202c;
   border: 2px solid #2b3648;
@@ -165,7 +165,7 @@ html, body, #app {
 }
 .map-card.active { border-color: #f59e0b; box-shadow: 0 0 12px rgba(245,158,11,0.28); }
 .map-thumb {
-  height: 58px;
+  height: 46px;
   background-size: cover;
   background-position: center;
   border-bottom: 1px solid #2b3648;
@@ -635,7 +635,7 @@ html, body, #app {
 @media (max-height: 500px) {
   .lobby-body { padding: 8px 12px; gap: 8px; }
   .hero-preview-box canvas { width: 120px; height: 125px; }
-  .map-thumb { height: 42px; }
+  .map-thumb { height: 32px; }
   .weapon-dock { bottom: 6px; gap: 3px; }
   .weapon-slots { gap: 4px; }
   .w-slot { width: 60px; height: 46px; font-size: 8.5px; padding: 3px 3px 2px; }
